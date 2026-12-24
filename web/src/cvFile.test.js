@@ -2,6 +2,8 @@ import { strToU8, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { FileProblem, readCvFile } from './cvFile.js'
 
+// Reading a PDF needs a real browser: see e2e/upload.e2e.js.
+
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="urn:r" xmlns:mc="urn:mc"'
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const p = (...runs) => `<w:p>${runs.map((run) => `<w:r><w:t xml:space="preserve">${run}</w:t></w:r>`).join('')}</w:p>`
@@ -66,7 +68,8 @@ test.each([
   ['broken XML', docx('<w:p>'), "couldn't be read"],
   ['a file that unpacks to a huge one', docx('', { files: { 'a.xml': ' '.repeat(20_000_001) } }), "couldn't be read"],
   ['an older Word file', file(new Uint8Array(1), 'CV.DOC'), 'Save it as .docx'],
-  ['another kind of file', file(new Uint8Array(1), 'cv.png'), 'ending in .docx'],
+  ['another kind of file', file(new Uint8Array(1), 'cv.png'), 'ending in .docx or .pdf'],
+  ['an empty PDF', file(new Uint8Array(), 'CV.PDF'), 'No text was found'],
   ['a huge file', { name: 'cv.docx', size: 10_000_001 }, 'over 10 MB'],
 ])('explains %s', async (_, input, message) => {
   const problem = await readCvFile(input).catch((e) => e)

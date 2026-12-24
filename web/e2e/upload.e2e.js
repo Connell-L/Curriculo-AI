@@ -4,11 +4,10 @@ import { cvPreview, expect, NAME, resultHeading, submit, test } from './app.js'
 
 // Made up, and saved by LibreOffice.
 const sample = (extension) => fileURLToPath(new URL(`files/sam-example.${extension}`, import.meta.url))
-const SAMPLE_LINES = [
-  `${NAME}\tsam@example.com`,
+const sampleLines = (contact, job) => [
+  contact,
   'Experience',
-  'Acme Ltd',
-  'Jan 2020 to Mar 2023',
+  ...job,
   'Helped maintain Java services',
   'Wrote unit tests for the café’s Łódź orders',
   'Education',
@@ -16,30 +15,45 @@ const SAMPLE_LINES = [
 ]
 const lines = async (box) => (await box.inputValue()).split('\n').filter(Boolean)
 
-test('reads a Word file into the CV box without sending it', async ({ page, open }) => {
-  await open()
-  const box = page.getByLabel('Your CV')
-  await box.fill('Old text')
-  const requests = []
-  page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`))
+for (const [extension, message, expected] of [
+  [
+    'docx',
+    'as the layout is lost',
+    // The job is in a table, and each cell gets its own line.
+    sampleLines(`${NAME}\tsam@example.com`, ['Acme Ltd', 'Jan 2020 to Mar 2023']),
+  ],
+  [
+    'pdf',
+    'can come out jumbled',
+    sampleLines(`${NAME} sam@example.com`, ['Acme Ltd Jan 2020 to Mar 2023']),
+  ],
+]) {
+  test(`reads a .${extension} into the CV box without sending it`, async ({ page, open }) => {
+    await open()
+    const box = page.getByLabel('Your CV')
+    await box.fill('Old text')
+    const requests = []
+    page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`))
 
-  await page.getByLabel('Fill in from a Word file').setInputFiles(sample('docx'))
+    await page.getByLabel('Fill in from a Word or PDF file').setInputFiles(sample(extension))
 
-  await expect(page.getByText('Check the text below before you submit it')).toBeVisible()
-  expect(await lines(box)).toEqual(SAMPLE_LINES)
-  // Only the page's own files are fetched: the code that reads the file, and fonts.
-  expect(requests.filter((request) => !/^GET http:\/\/localhost:\d+\/assets\/[\w-]+\.(js|woff2)$/.test(request))).toEqual([])
+    await expect(page.getByText(message)).toBeVisible()
+    expect(await lines(box)).toEqual(expected)
+    // Only the page's own files are fetched: the code that reads the file, and fonts.
+    const asset = /^GET http:\/\/localhost:\d+\/assets\/[\w.-]+\.(m?js|woff2)$/
+    expect(requests.filter((request) => !asset.test(request))).toEqual([])
 
-  await submit(page, `${await box.inputValue()}\nAdded by hand`)
-  await expect(resultHeading(page)).toBeVisible()
-  await expect(cvPreview(page).getByRole('listitem')).toHaveCount(SAMPLE_LINES.length + 1)
-})
+    await submit(page, `${await box.inputValue()}\nAdded by hand`)
+    await expect(resultHeading(page)).toBeVisible()
+    await expect(cvPreview(page).getByRole('listitem')).toHaveCount(expected.length + 1)
+  })
+}
 
 test('explains a Word file it cannot use, and keeps the text in the box', async ({ page, open }) => {
   await open()
   const box = page.getByLabel('Your CV')
   const choose = (name, buffer) =>
-    page.getByLabel('Fill in from a Word file').setInputFiles({ name, mimeType: 'application/octet-stream', buffer })
+    page.getByLabel('Fill in from a Word or PDF file').setInputFiles({ name, mimeType: 'application/octet-stream', buffer })
   await box.fill(NAME)
 
   await choose('cv.docx', Buffer.from('not a Word file'))
@@ -53,6 +67,35 @@ test('explains a Word file it cannot use, and keeps the text in the box', async 
   await expect(page.getByText('This CV is too long: 13,000 characters')).toBeVisible()
   await expect(box).toHaveValue('a'.repeat(13_000))
   await expect(page.getByRole('button', { name: 'Tailor my CV' })).toBeDisabled()
+})
+
+test('explains a PDF it cannot use, and keeps the text in the box', async ({ page, context, open }) => {
+  await open()
+  const box = page.getByLabel('Your CV')
+  const input = page.getByLabel('Fill in from a Word or PDF file')
+  const choose = (buffer) => input.setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer })
+  const maker = await context.newPage()
+  const pdf = async (html) => {
+    await maker.setContent(html)
+    return maker.pdf()
+  }
+  await box.fill(NAME)
+
+  await choose(Buffer.from('not a PDF'))
+  await expect(page.getByText("This file couldn't be read.")).toBeVisible()
+  // A scan: a picture, with no text.
+  await choose(await pdf('<svg width="300" height="300"><rect width="300" height="300" /></svg>'))
+  await expect(page.getByText('It may be a scan')).toBeVisible()
+  // Made with the password "secret".
+  await input.setInputFiles(fileURLToPath(new URL('files/protected.pdf', import.meta.url)))
+  await expect(page.getByText('protected with a password')).toBeVisible()
+  await choose(await pdf('<p style="break-after: page">Page</p>'.repeat(31)))
+  await expect(page.getByText('more than 30 pages')).toBeVisible()
+  await expect(box).toHaveValue(NAME)
+
+  await choose(await pdf('<p>Wrote unit tests</p>'.repeat(800)))
+  await expect(page.getByText('This CV is too long')).toBeVisible()
+  await expect(box).toHaveValue(/^Wrote unit tests\nWrote unit tests\n/)
 })
 
 function longDocx() {

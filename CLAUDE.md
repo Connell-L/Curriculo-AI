@@ -27,7 +27,7 @@ cd web && npm run dev                                  # page, port 5173
 
 ## Easy to get wrong
 
-- **Prompts are versioned.** Don't edit a prompt that has been recorded or compared. Add a new file, such as `tailor-v2.txt`, and update the version in `OpenRouterAiClient`.
+- **Prompts are versioned.** Don't edit a prompt that has been recorded or compared. Add a new file, such as `tailor-v2.txt`, and update the version in `PromptVersions`. Once a prompt has been recorded or compared, pin it in `PromptVersionsTest`.
 - **Daily limits are held in memory and apply in every mode.** The backend must run as a single copy.
 - **`LIMITS_CLIENT_IP_HEADER` must name a header the proxy always overwrites.** Otherwise visitors can fake their address and avoid the limits.
 - **A failed AI call is retried once at most,** so one CV makes four paid calls at most.

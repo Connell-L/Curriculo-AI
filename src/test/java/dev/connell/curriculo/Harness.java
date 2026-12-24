@@ -135,8 +135,8 @@ public final class Harness {
     private static Settings settings(String[] args) {
         var values = new LinkedHashMap<String, String>(Map.of(
                 "model", HAIKU, "check-model", HAIKU, "judge-model", HAIKU, "provider", "",
-                "tailor-prompt", OpenRouterAiClient.PROMPT_VERSION,
-                "check-prompt", OpenRouterAiClient.CHECK_PROMPT_VERSION));
+                "tailor-prompt", PromptVersions.TAILOR,
+                "check-prompt", PromptVersions.CHECK));
         boolean confirm = false;
         for (var arg : args) {
             if (arg.equals("--confirm")) {

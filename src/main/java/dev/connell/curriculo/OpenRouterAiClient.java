@@ -37,11 +37,6 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnExpression("'${ai.mode}'.equalsIgnoreCase('live') or '${ai.mode}'.equalsIgnoreCase('record')")
 class OpenRouterAiClient implements AiClient {
 
-    static final String PROMPT_VERSION = "tailor-v1";
-    static final String PROMPT = "prompts/" + PROMPT_VERSION + ".txt";
-    static final String CHECK_PROMPT_VERSION = "check-v1";
-    static final String CHECK_PROMPT = "prompts/" + CHECK_PROMPT_VERSION + ".txt";
-
     /** For an error inside a 200 response that gives no code, which is treated as a provider failure. */
     private static final int NO_CODE = 0;
 
@@ -84,8 +79,10 @@ class OpenRouterAiClient implements AiClient {
         this.checkModel = checkModel;
         this.maxOutputTokens = maxOutputTokens;
         this.timeout = timeout;
-        this.prompt = new ClassPathResource(PROMPT).getContentAsString(StandardCharsets.UTF_8);
-        this.checkPrompt = new ClassPathResource(CHECK_PROMPT).getContentAsString(StandardCharsets.UTF_8);
+        this.prompt = new ClassPathResource("prompts/" + PromptVersions.TAILOR + ".txt")
+                .getContentAsString(StandardCharsets.UTF_8);
+        this.checkPrompt = new ClassPathResource("prompts/" + PromptVersions.CHECK + ".txt")
+                .getContentAsString(StandardCharsets.UTF_8);
         this.recordings = recordings;
         this.record = mode.equalsIgnoreCase("record");
     }
@@ -101,12 +98,12 @@ class OpenRouterAiClient implements AiClient {
 
     @Override
     public String tailor(TailorRequest request, Duration timeLeft) {
-        return call(model, prompt, PROMPT_VERSION, request, timeLeft);
+        return call(model, prompt, PromptVersions.TAILOR, request, timeLeft);
     }
 
     @Override
     public String check(CheckRequest request, Duration timeLeft) {
-        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request, timeLeft);
+        return call(checkModel, checkPrompt, PromptVersions.CHECK, request, timeLeft);
     }
 
     /**

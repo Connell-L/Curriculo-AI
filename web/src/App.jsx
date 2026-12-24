@@ -98,8 +98,16 @@ function Progress() {
 
 // Everything from the server goes into the page as React text, never as HTML.
 function Result({ result }) {
-  const text = toPlainText(result)
+  // The IDs of the flagged parts where the user chose the AI's version, or chose to keep their own.
+  const [decisions, setDecisions] = useState({})
   const [copyMessage, setCopyMessage] = useState('')
+  const accepted = new Set(Object.keys(decisions).filter((id) => decisions[id]))
+  const text = toPlainText(result, accepted)
+
+  function decide(id, accept) {
+    setDecisions({ ...decisions, [id]: accept })
+    setCopyMessage('')
+  }
 
   async function copy() {
     try {
@@ -113,6 +121,12 @@ function Result({ result }) {
   return (
     <section aria-labelledby="result-heading">
       <h2 id="result-heading">Your tailored CV</h2>
+      {!result.aiCheckCompleted && (
+        <p className="warning" role="alert">
+          This CV was only partly checked: the AI claim check didn&apos;t run. Read it carefully before you use it.
+        </p>
+      )}
+      <Flagged result={result} decisions={decisions} onDecide={decide} />
       <pre>{text}</pre>
       <button type="button" onClick={copy}>
         Copy as plain text
@@ -122,6 +136,64 @@ function Result({ result }) {
       <Requirements title="Matched requirements" items={result.matched} />
       <Requirements title="Gaps" items={result.gaps} />
     </section>
+  )
+}
+
+// One item for each flagged part, however many flags it has.
+function Flagged({ result: { sections, flags }, decisions, onDecide }) {
+  const parts = sections
+    .flatMap((section) => section.entries)
+    .flatMap((entry) => [entry.qualification, entry.employer, entry.dates, ...entry.bullets])
+    .filter((part) => part && flags.some((flag) => flag.partId === part.id))
+  if (parts.length === 0) {
+    return null
+  }
+
+  return (
+    <>
+      <h3>Check these changes</h3>
+      <p>Until you accept a change, the CV below keeps your original wording.</p>
+      <ul className="flagged">
+        {parts.map((part, index) => (
+          <li key={part.id}>
+            <dl>
+              <div>
+                <dt>Your original</dt>
+                <dd>{part.original || 'Nothing in your CV matches, so this is left out.'}</dd>
+              </div>
+              <div>
+                <dt>AI&apos;s version</dt>
+                <dd id={`change-${index}`}>{part.tailored}</dd>
+              </div>
+              <div>
+                <dt>Why it&apos;s flagged</dt>
+                {flags
+                  .filter((flag) => flag.partId === part.id)
+                  .map((flag, i) => (
+                    <dd key={i}>
+                      “{flag.claim}”: {flag.reason}
+                    </dd>
+                  ))}
+              </div>
+            </dl>
+            {[
+              ['Accept', true],
+              ['Reject', false],
+            ].map(([label, accept]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={decisions[part.id] === accept}
+                aria-describedby={`change-${index}`}
+                onClick={() => onDecide(part.id, accept)}
+              >
+                {label}
+              </button>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

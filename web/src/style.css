@@ -43,6 +43,47 @@ pre {
   color: light-dark(#b00020, #ff8a80);
 }
 
+.flagged {
+  padding: 0;
+  list-style: none;
+}
+
+.flagged li {
+  border: 1px solid GrayText;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.flagged dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-top: 0;
+}
+
+.flagged dt {
+  font-weight: 600;
+}
+
+.flagged dd {
+  margin: 0;
+}
+
+.flagged button {
+  margin-right: 0.5rem;
+}
+
+button[aria-pressed='true'] {
+  outline: 3px solid Highlight;
+  font-weight: 600;
+}
+
+.warning {
+  border-left: 4px solid #c77700;
+  padding-left: 0.75rem;
+}
+
 .notice {
   border-left: 4px solid GrayText;
   padding-left: 0.75rem;

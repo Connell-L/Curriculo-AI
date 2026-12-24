@@ -1,10 +1,10 @@
 /**
  * The tailored CV as plain text. A flagged part keeps its original wording, and is left out if it has
- * none, because the user hasn't accepted the AI's version.
+ * none, unless the user has accepted the AI's version.
  */
-export function toPlainText({ sections, flags }) {
+export function toPlainText({ sections, flags }, accepted = new Set()) {
   const flagged = new Set(flags.map((flag) => flag.partId))
-  const wording = (part) => (flagged.has(part.id) ? part.original : part.tailored)
+  const wording = (part) => (flagged.has(part.id) && !accepted.has(part.id) ? part.original : part.tailored)
 
   return sections
     .map((section) => {

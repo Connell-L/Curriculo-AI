@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 @RestController
 public class TailorController {
 
@@ -13,15 +15,19 @@ public class TailorController {
     static final int MAX_ADVERT_LENGTH = 8_000;
 
     private final CvTailor tailor;
+    private final Limits limits;
 
-    public TailorController(CvTailor tailor) {
+    public TailorController(CvTailor tailor, Limits limits) {
         this.tailor = tailor;
+        this.limits = limits;
     }
 
     @PostMapping("/api/tailor")
-    public TailorResponse tailor(@RequestBody TailorRequest request) {
+    public TailorResponse tailor(@RequestBody TailorRequest request, HttpServletRequest http) {
         check("cv", request.cv(), MAX_CV_LENGTH);
         check("advert", request.advert(), MAX_ADVERT_LENGTH);
+        // After validation, so that a rejected input doesn't use up one of the visitor's CVs.
+        limits.admit(http);
         return tailor.tailor(request);
     }
 

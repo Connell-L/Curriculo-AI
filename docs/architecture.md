@@ -118,7 +118,7 @@ A 400 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc945
 | 502 | The tailoring call failed or returned invalid output |
 | 503 | The daily or monthly budget is used up; the page offers the saved sample instead. See [limits and errors](#key-limits-and-errors) for what OpenRouter returns |
 
-`GET /api/health` lets the page show when the backend is waking up.
+`GET /api/health` wakes the backend, and returns the AI mode so the page can say where the user's text goes.
 
 ## Prompt rules
 
@@ -323,7 +323,7 @@ If the reported fee is right, buying $5 of credit costs about $5.80 because of t
 In order of importance:
 
 1. Set a $5 monthly limit on the production OpenRouter key. This is the real safety net, because it holds even if the app has a bug.
-2. Cap spending at about $0.25 a day, or roughly 80 CVs on Haiku. If someone abuses the demo, it's back the next day instead of the next month. The key's own limit is already used for the month, so set this as a daily [guardrail](https://openrouter.ai/docs/guides/features/guardrails) budget on the same key. A cap in the app is weaker, because its counter resets when the backend sleeps.
+2. Cap spending at about $0.25 a day, or roughly 80 CVs on Haiku. If someone abuses the demo, it's back the next day instead of the next month. The key's own limit is already used for the month, so set this as a daily [guardrail](https://openrouter.ai/docs/guides/features/guardrails) budget on the same key. A cap in the app is weaker, because its counter resets when the backend sleeps. The app has one too, in case the guardrail can't be set: see [limits](../README.md#limits).
 3. Use a separate dev key with its own, smaller limit.
 4. Keep automatic top-up switched off.
 5. Cap output tokens on every call, and set thinking effort to low where the model allows it.

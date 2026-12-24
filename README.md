@@ -2,6 +2,8 @@
 
 Curriculo-AI tailors your CV to a job advert using AI.
 
+**[Try the demo](https://connell-l.github.io/Curriculo-AI/).** It currently runs in fake mode: no AI is called and your CV comes back unchanged. With AI connected, it flags claims that your original CV doesn't support. It won't catch them all, so read the result before you use it.
+
 ## Status
 
 Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live and record modes call OpenRouter, but haven't had a real run yet, so there are no saved responses to replay.
@@ -57,6 +59,23 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 
 Each call logs the model, status, tokens, cost and time, never the CV or advert. Each request makes two calls: one tailors the CV and one checks it for exaggerated claims. A failed call or invalid reply is retried once, so one request makes four paid calls at most. If the check still fails, the CV is returned marked as only partly checked. The prompts are in [`src/main/resources/prompts`](src/main/resources/prompts).
 
+## Limits
+
+| Setting | Default | What it does |
+|---|---|---|
+| `LIMITS_VISITOR_CVS_PER_DAY` | `3` | CVs for each visitor each day, then a 429 |
+| `LIMITS_DAILY_USD` | `0.25` | Once OpenRouter has reported this much spent in a day, a 503 |
+| `LIMITS_DAILY_CVS` | `80` | CVs from everyone each day, then a 503, in case no cost is reported |
+| `LIMITS_CLIENT_IP_HEADER` | empty | The header a proxy puts the visitor's address in; `render.yaml` sets `CF-Connecting-IP` |
+
+A day is a UTC day, and these apply in every mode. They are a backstop, not the safety net, which is the limit on the OpenRouter key:
+
+- Counts are held in memory, so they start again whenever the app restarts, redeploys or sleeps.
+- Spending is checked before a CV is started, so CVs already running can take it past the limit.
+- A call that times out or reports no cost adds nothing to the spending, though it may be charged.
+- A visitor who changes address gets a new count, and people who share an address share one. IPv6 addresses are counted by their `/64`.
+- Failed runs count towards a visitor's 3.
+
 ## Record and replay
 
 Record mode is live mode that also saves each reply in [`recordings`](recordings). Replay mode returns the saved reply with no network call, key or cost.
@@ -97,6 +116,34 @@ cd web && npm ci && npm test && npm run build
 GitHub Actions runs the same commands on every pull request.
 
 On Windows, use `mvnw.cmd` in place of `./mvnw`.
+
+## Going live
+
+Do these in order. The demo stays in fake mode until step 8.
+
+1. In [OpenRouter's credits settings](https://openrouter.ai/settings/credits), check that automatic top-up is **off**.
+2. In [OpenRouter's keys](https://openrouter.ai/settings/keys), create a key used only by the public demo, with a **$5** limit that resets **monthly**.
+3. Also try to add a daily budget of **$0.25** for that key, as a [guardrail](https://openrouter.ai/docs/guides/features/guardrails) (unconfirmed whether a personal account can). If it can't, the app's own limits are the only daily cap.
+4. Check that `anthropic/claude-haiku-5.5` has a provider on the [zero data retention list](https://openrouter.ai/api/v1/endpoints/zdr). If it has none, every live request will fail: don't go live until you have chosen a model that does.
+5. Merge the pull request that added these limits, and wait for Render to deploy. In Render's dashboard, check the service has `AI_MODE=fake` and `LIMITS_CLIENT_IP_HEADER=CF-Connecting-IP`.
+6. Check the visitor limit behind Render's proxy. This costs nothing in fake mode. Run it with your service's address:
+
+   ```bash
+   for i in 1 2 3 4 5; do
+     curl -s -o /dev/null -w '%{http_code}\n' https://YOUR-SERVICE.onrender.com/api/tailor \
+       -H 'Content-Type: application/json' -H "X-Forwarded-For: 198.51.100.$i" \
+       -d '{"cv": "Made-up CV", "advert": "Made-up advert"}'
+   done
+   ```
+
+   Expect `200` three times, then `429` twice. Then restart the service and run it again, replacing the `X-Forwarded-For` header with `-H "CF-Connecting-IP: 198.51.100.$i"`: you should never get more than three `200`s (a rejection by the proxy is fine). Then, from a different network such as your phone's, one request should get `200`. If any of this differs, don't go live.
+7. In Render's dashboard, add `OPENROUTER_API_KEY` with the key from step 2. Never commit it.
+8. Change `AI_MODE` to `live` in [`render.yaml`](render.yaml), merge it, and check Render shows `live` (if the service wasn't created from the file, change it in the dashboard).
+9. Run **Deploy page** from the repository's Actions tab, if you haven't since step 5. It needs GitHub Pages set to deploy from Actions, and the `VITE_API_URL` variable (see [deployment](#deployment)).
+10. Open the demo, check the notice says your text goes to OpenRouter, and tailor one made-up CV. Check its cost in OpenRouter's [activity](https://openrouter.ai/activity), and that the Render log line shows a number for `cost_usd`, not `?`. If it shows `?`, the app's $0.25 cap isn't working.
+11. In this README, change the line under **Try the demo** to say it now uses AI.
+
+To switch back, set `AI_MODE` to `fake` again, or disable the key in OpenRouter.
 
 ## The idea
 

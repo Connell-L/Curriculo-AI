@@ -21,6 +21,7 @@ class HealthControllerTest {
     void healthReturnsOk() throws Exception {
         mvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ok"));
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.ai").value("fake"));
     }
 }

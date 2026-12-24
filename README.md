@@ -168,7 +168,7 @@ To switch back, set `AI_MODE` to `fake` again, or disable the key in OpenRouter.
 
 ## The idea
 
-1. You paste your CV, or fill it in from a Word or PDF file, and paste the job advert you want to apply for. The file is read in your browser and never sent; only the text is, when you submit.
+1. You paste your CV, or choose or drop a Word or PDF file, and paste the job advert you want to apply for. The file is read in your browser and never sent; only the text is, when you submit.
 2. AI compares the two.
 3. You get back a version of your CV tailored to that job, to copy as text or save as a PDF from your browser's print window.
 

@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { cvPreview, expect, NAME, resultHeading, submit, test } from './app.js'
 
@@ -96,6 +97,59 @@ test('explains a PDF it cannot use, and keeps the text in the box', async ({ pag
   await choose(await pdf('<p>Wrote unit tests</p>'.repeat(800)))
   await expect(page.getByText('This CV is too long')).toBeVisible()
   await expect(box).toHaveValue(/^Wrote unit tests\nWrote unit tests\n/)
+})
+
+// What the page gets when files are dragged from the computer. Returns whether the page handled the event:
+// if it didn't, the browser would open the file in place of the page.
+async function drag(type, target, names) {
+  const files = names.map((name) => ({ name, base64: readFileSync(sample(name.split('.').pop())).toString('base64') }))
+  return target.evaluate(
+    (element, { type, files }) => {
+      const dataTransfer = new DataTransfer()
+      for (const { name, base64 } of files) {
+        dataTransfer.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name))
+      }
+      return !element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+    },
+    { type, files },
+  )
+}
+
+for (const name of ['cv.docx', 'cv.pdf']) {
+  test(`reads ${name} when it is dropped on the CV box`, async ({ page, open }) => {
+    await open()
+    const box = page.getByLabel('Your CV')
+
+    expect(await drag('dragover', box, [name])).toBe(true)
+    await expect(box).toHaveCSS('outline-style', 'dashed')
+    expect(await drag('drop', box, [name])).toBe(true)
+
+    await expect(box).toHaveValue(/^Sam Example\ssam@example\.com\n[^]*BSc Computer Science, 2019$/)
+    await expect(box).not.toHaveCSS('outline-style', 'dashed')
+    await expect(page.getByLabel('Fill in from a Word or PDF file')).toHaveValue(new RegExp(`${name}$`))
+  })
+}
+
+test('ignores a file dropped anywhere else, and more than one file', async ({ page, open }) => {
+  await open()
+  const box = page.getByLabel('Your CV')
+  const advert = page.getByLabel('Job advert')
+  await box.fill(NAME)
+
+  for (const target of [advert, page.locator('body')]) {
+    expect(await drag('dragover', target, ['cv.docx'])).toBe(true)
+    await expect(box).not.toHaveCSS('outline-style', 'dashed')
+    expect(await drag('drop', target, ['cv.docx'])).toBe(true)
+  }
+  await expect(page.getByText('Reading the file…')).toHaveCount(0)
+  await expect(advert).toHaveValue('')
+
+  await drag('drop', box, ['cv.docx', 'cv.pdf'])
+  await expect(page.getByText('Drop one file at a time.')).toBeVisible()
+  await expect(box).toHaveValue(NAME)
+
+  // Dragged text still works as usual.
+  expect(await drag('drop', box, [])).toBe(false)
 })
 
 test("doesn't blame the file if the code for reading it can't be loaded", async ({ page, open }) => {

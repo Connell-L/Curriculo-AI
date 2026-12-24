@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid GrayText;
+  padding: 1rem;
+  font: inherit;
+}
+
+.count {
+  margin-top: 0;
+  font-size: 0.875rem;
+}
+
+.error {
+  color: light-dark(#b00020, #ff8a80);
+}
+
+.notice {
+  border-left: 4px solid GrayText;
+  padding-left: 0.75rem;
+}

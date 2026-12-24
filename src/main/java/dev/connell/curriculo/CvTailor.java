@@ -50,7 +50,7 @@ public class CvTailor {
         // Not checked by AI yet, whatever the reply claims.
         var checked = ClaimChecker.check(request.cv(), new TailorResponse(tailored.sections(),
                 tailored.matched(), tailored.gaps(), tailored.flags(), false));
-        var response = aiCheck(request.cv(), checked, deadline);
+        var response = aiCheck(checkRequest(request.cv(), tailored, checked), checked, deadline);
         return new TailorResponse(response.sections(), response.matched(), response.gaps(), response.flags(),
                 response.aiCheckCompleted(), LeftOut.lines(request.cv(), response.sections()));
     }
@@ -106,15 +106,40 @@ public class CvTailor {
     }
 
     /**
+     * The parts for the AI to judge. Unchanged parts can't be exaggerated, and parts with no original are
+     * already flagged. A moved part is judged even if unchanged, and the code check has blanked its
+     * original, so that comes from the tailoring reply.
+     */
+    private static CheckRequest checkRequest(String cv, TailorResponse tailored, TailorResponse checked) {
+        var moved = checked.flags().stream()
+                .filter(flag -> flag.reason().equals(ClaimChecker.MOVED))
+                .map(TailorResponse.Flag::partId)
+                .collect(Collectors.toSet());
+        var originals = parts(tailored)
+                .collect(Collectors.toMap(TailorResponse.Part::id, TailorResponse.Part::original));
+        var parts = checked.sections().stream()
+                .flatMap(section -> section.entries().stream())
+                .flatMap(entry -> TailorResponse.parts(List.of(new TailorResponse.Section("", List.of(entry))))
+                        .filter(part -> moved.contains(part.id())
+                                || !part.original().isEmpty() && !part.tailored().equals(part.original()))
+                        .map(part -> new CheckRequest.Part(part.id(),
+                                moved.contains(part.id()) ? originals.get(part.id()) : part.original(),
+                                part.tailored(), supported(entry.employer()), supported(entry.dates()),
+                                supported(entry.qualification()))))
+                .toList();
+        return new CheckRequest(cv, parts);
+    }
+
+    private static String supported(TailorResponse.Part part) {
+        return part == null || part.original().isEmpty() ? null : part.original();
+    }
+
+    /**
      * Adds the AI check's flags. If the check fails for any reason, the response is returned as it was,
      * with aiCheckCompleted false, so that the user still gets the CV.
      */
-    private TailorResponse aiCheck(String cv, TailorResponse response, long deadline) {
-        // Unchanged parts can't be exaggerated, and parts with no original are already flagged.
-        var request = new CheckRequest(cv, parts(response)
-                .filter(part -> !part.original().isEmpty() && !part.tailored().equals(part.original()))
-                .toList());
-        var ids = request.parts().stream().map(TailorResponse.Part::id).collect(Collectors.toSet());
+    private TailorResponse aiCheck(CheckRequest request, TailorResponse response, long deadline) {
+        var ids = request.parts().stream().map(CheckRequest.Part::id).collect(Collectors.toSet());
         try {
             var reply = retryOnce(deadline, timeLeft -> {
                 var answer = read(ai.check(request, timeLeft), CheckReply.class);

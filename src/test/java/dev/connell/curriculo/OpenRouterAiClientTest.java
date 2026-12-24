@@ -290,7 +290,7 @@ class OpenRouterAiClientTest {
     @Test
     void checksWithItsOwnModelAndPromptAndCanBeReplayed() throws IOException {
         var request = new CheckRequest("Sam Example",
-                List.of(new TailorResponse.Part("p1", "Sam Example", "Dr Sam Example")));
+                List.of(new CheckRequest.Part("p1", "Sam Example", "Dr Sam Example", "Acme", null, null)));
         response = completion("{\"flags\": []}");
 
         client("record", Duration.ofSeconds(5)).check(request, LONG);

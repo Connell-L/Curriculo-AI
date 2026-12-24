@@ -20,11 +20,11 @@ final class LeftOut {
     /** Keeps the signs that tell C, C++ and C# apart. */
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}\\p{N}]+[+#]*");
     /** A bullet or list number. Word and PDF files often give bullets as "o" or a private-use character. */
-    private static final Pattern MARKER = Pattern.compile("^[\\s\\u00a0]*"
+    static final Pattern MARKER = Pattern.compile("^[\\s\\u00a0]*"
             + "(?:[-–—*•·‣◦▪▫■□●○➢✓\\p{Co}]+|o(?=[\\s\\u00a0])|\\(?\\d{1,2}[.)](?=[\\s\\u00a0]))[\\s\\u00a0]*");
 
     /** Common headings, as the AI often renames them, such as "Work history" to "Experience". */
-    private static final Set<String> HEADINGS = Set.of(
+    static final Set<String> HEADINGS = Set.of(
             "about me", "achievements", "awards", "career history", "certificates", "certifications", "contact",
             "contact details", "education", "education and training", "employment", "employment history",
             "experience", "hobbies", "hobbies and interests", "interests", "key skills", "languages", "objective",
@@ -137,7 +137,7 @@ final class LeftOut {
         return used;
     }
 
-    private static List<String> words(String text) {
+    static List<String> words(String text) {
         return WORD.matcher(text.toLowerCase(Locale.ROOT).replace("&", " and "))
                 .results()
                 .map(MatchResult::group)

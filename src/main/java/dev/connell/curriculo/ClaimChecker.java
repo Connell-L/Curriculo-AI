@@ -4,13 +4,15 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 /**
  * The free check: flags numbers, dates, employers and qualifications in the tailored CV that aren't in
- * the original. It compares text only, so reworded and exaggerated claims are left to the AI check.
+ * the original, and parts moved to another job or course. It compares text only, so reworded and
+ * exaggerated claims are left to the AI check.
  */
 final class ClaimChecker {
 
@@ -48,6 +50,9 @@ final class ClaimChecker {
 
     private static final Pattern ONGOING = Pattern.compile("\\b(present|current|now|ongoing|to date)\\b");
 
+    /** The reason given for a part moved from another job or course. */
+    static final String MOVED = "Your CV has this under a different job or course";
+
     private static final List<String> QUALIFICATION_WORDS = List.of(
             "bsc", "beng", "msc", "meng", "mba", "phd", "hnd", "pgce", "certified", "chartered", "diploma",
             "doctorate");
@@ -78,7 +83,8 @@ final class ClaimChecker {
 
     /**
      * Returns the response with a flag added for each unsupported claim. A part whose original wording
-     * isn't in the CV has it blanked, so that made-up wording is never shown as the user's own.
+     * isn't in the CV has it blanked, so that made-up wording is never shown as the user's own. So does a
+     * moved part, so that keeping the original can't leave it under the wrong job.
      */
     static TailorResponse check(String cv, TailorResponse response) {
         var checker = new ClaimChecker(cv);
@@ -88,8 +94,26 @@ final class ClaimChecker {
                         .map(checker::check)
                         .toList()))
                 .toList();
-        return new TailorResponse(
-                sections, response.matched(), response.gaps(), checker.flags, response.aiCheckCompleted());
+        var moved = MovedFacts.partIds(cv, sections);
+        TailorResponse.parts(sections)
+                .filter(part -> moved.contains(part.id()))
+                .forEach(part -> checker.flag(part, part.tailored(), MOVED));
+        return new TailorResponse(sections.stream().map(section -> blank(section, moved)).toList(),
+                response.matched(), response.gaps(), checker.flags, response.aiCheckCompleted());
+    }
+
+    private static TailorResponse.Section blank(TailorResponse.Section section, Set<String> ids) {
+        return new TailorResponse.Section(section.heading(), section.entries().stream()
+                .map(entry -> new TailorResponse.Entry(blank(entry.employer(), ids), blank(entry.dates(), ids),
+                        blank(entry.qualification(), ids),
+                        entry.bullets().stream().map(part -> blank(part, ids)).toList()))
+                .toList());
+    }
+
+    private static TailorResponse.Part blank(TailorResponse.Part part, Set<String> ids) {
+        return part != null && ids.contains(part.id())
+                ? new TailorResponse.Part(part.id(), "", part.tailored())
+                : part;
     }
 
     private TailorResponse.Entry check(TailorResponse.Entry entry) {

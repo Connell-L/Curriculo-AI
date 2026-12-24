@@ -269,6 +269,28 @@ test('adds a part with no original only if accepted', async () => {
   expect(await copy()).toBe(expectedText.replace('Wrote', 'Managed a team\nWrote'))
 })
 
+test('prints only the wording the user chose, and names the file', async () => {
+  let titleInPrint
+  const print = vi.fn(() => (titleInPrint = document.title))
+  vi.stubGlobal('print', print)
+  document.title = 'Curriculo-AI'
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, falseClaimReply)))
+  const printed = () => [...document.querySelectorAll('.printed :is(h2, li)')].map((item) => item.textContent)
+
+  await submit()
+  fireEvent.click(button('Save as PDF'))
+  expect(print).toHaveBeenCalledOnce()
+  expect(titleInPrint).toBe('Tailored CV')
+  expect(printed()).toEqual(['CV', 'Helped maintain Java services', 'Wrote unit tests'])
+
+  fireEvent(window, new Event('afterprint'))
+  expect(document.title).toBe('Curriculo-AI')
+
+  fireEvent.click(button("Use AI's version"))
+  fireEvent.click(button('Save as PDF'))
+  expect(printed()).toEqual(['CV', 'Helped maintain Java services, leading a team of 5', 'Wrote unit tests'])
+})
+
 test('shows a flagged employer or date, and marks unflagged rewording', async () => {
   const flags = ['p1', 'p2'].map((partId) => ({ partId, claim: 'x', reason: 'Changed' }))
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, { ...reply, flags })))

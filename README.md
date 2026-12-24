@@ -149,7 +149,7 @@ To switch back, set `AI_MODE` to `fake` again, or disable the key in OpenRouter.
 
 1. You provide your CV and the job advert you want to apply for.
 2. AI compares the two.
-3. You get back a version of your CV tailored to that job.
+3. You get back a version of your CV tailored to that job, to copy as text or save as a PDF from your browser's print window.
 
 ## Plan
 

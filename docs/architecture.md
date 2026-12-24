@@ -41,7 +41,7 @@ flowchart LR
 3. **Check, in code.** Every number, date, employer and qualification in the result must appear in the original CV. The same date in another format counts as a match, such as "Jan 2020" and "01/2020". The original wording given for each part must also appear in the CV. This is free. A part whose original isn't found has it blanked, so it is treated as having no matching original. So does a part [moved from another job or course](#facts-moved-between-jobs).
    - Numbers and dates are matched against the whole CV, so a new line that gives a figure from another job isn't caught here.
    - Employers and qualifications are matched in their own fields. Other lines are only checked for common qualification words, such as MSc or "certified".
-4. **Check, AI call 2.** A cheap model reads the CV and the reworded and moved parts, each with the employer, dates and qualification it is under, and flags exaggerated claims that code can't catch.
+4. **Check, AI call 2.** A cheap model reads the CV and the reworded and moved parts, each with the employer, dates and qualification it is under, and flags exaggerated claims that code can't catch. If no part was reworded or moved, the call is skipped, and the CV counts as fully checked. A part with no matching original isn't sent, as it is already flagged.
 5. **List what was left out, in code.** Find the lines of the CV that no part uses, so the user is told about them. This is free. See [what counts as used](#what-counts-as-used).
 6. **Return** the labelled parts, with flags, gaps and the lines left out. A flagged part keeps its original wording until the user accepts the AI's version.
 
@@ -184,7 +184,7 @@ Response:
 - `leftOut` holds the lines of the CV that no part uses, in the CV's order and without bullet markers. The server [works it out](#what-counts-as-used) and ignores any that the AI sends. The page shows it under "Left out of this version", and leaves it out of the copied text and the PDF.
 - If `aiCheckCompleted` is `false`, the page warns that the CV was only partly checked.
 
-Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps`, `flags` and `leftOut`. In fake mode the AI check finds nothing, so `aiCheckCompleted` is `true` unless the `check-failed` scenario is chosen.
+Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps`, `flags` and `leftOut`. In fake mode the AI check is skipped, as nothing is reworded, so `aiCheckCompleted` is `true`. The `false-claim` scenario rewords a line, so the check runs and finds nothing more. `check-failed` also rewords one, so that the check runs and fails.
 
 A 400 or 413 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
 
@@ -342,6 +342,8 @@ Assumes 3,000 input and 3,500 output tokens to tailor, then 3,000 input and 1,00
 
 Output is most of the cost, so short prompts matter less than keeping the response and the thinking short.
 
+A CV with nothing reworded or moved has no check call, so costs less than this.
+
 #### Measured in step 2
 
 The token counts above are still estimates. The app logs them for each live call.
@@ -354,7 +356,7 @@ The token counts above are still estimates. The app logs them for each live call
 
 ### Cost of one harness run
 
-One model and one prompt version: 15 pairs run three times each, with Haiku 5.5 as the judge, plus one check of each of the 23 CVs with planted claims.
+One model and one prompt version: 15 pairs run three times each, with Haiku 5.5 as the judge, plus one check of each of the 23 CVs with planted claims. These are upper figures: a run with nothing reworded or moved has no check call.
 
 | Tailor and checker | Per harness run |
 |---|---|

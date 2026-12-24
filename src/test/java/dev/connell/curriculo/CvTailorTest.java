@@ -71,7 +71,9 @@ class CvTailorTest {
 
     @Test
     void retriesAnInvalidReplyOnceAndDoesNotTrustItsAiCheckClaim() {
-        var replies = new ArrayDeque<>(List.of("not JSON", VALID));
+        // Reworded, so that there is something for the check to judge.
+        var replies = new ArrayDeque<>(List.of("not JSON",
+                VALID.replace("\"tailored\": \"Sam Example\"", "\"tailored\": \"Sam Example.\"")));
         var cvTailor = tailor(client(request -> replies.remove(), request -> "no check"));
 
         var response = cvTailor.tailor(new TailorRequest("Sam Example", "Java developer"));
@@ -121,6 +123,22 @@ class CvTailorTest {
         assertThat(response.flags())
                 .containsExactly(new TailorResponse.Flag("p1", "Led", "The original says helped"));
         assertThat(response.aiCheckCompleted()).isTrue();
+    }
+
+    @Test
+    void skipsTheCheckWhenNothingWasRewordedOrMoved() {
+        var unchanged = REWORDED.replace("Led Java services", "Helped maintain Java services");
+        var checks = new AtomicInteger();
+        var cvTailor = tailor(client(request -> unchanged, request -> {
+            checks.incrementAndGet();
+            return FLAG;
+        }));
+
+        var response = cvTailor.tailor(CV);
+
+        assertThat(checks).hasValue(0);
+        assertThat(response.aiCheckCompleted()).isTrue();
+        assertThat(response.flags()).isEmpty();
     }
 
     @Test

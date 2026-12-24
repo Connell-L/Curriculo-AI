@@ -90,8 +90,8 @@ class HarnessTest {
         assertThat(run(ENV, "--provider=example", "--confirm")).isZero();
 
         // 45 runs, each tailored and judged, and 23 planted CVs checked. Nothing was reworded, so
-        // the runs still make a check call, as the app does.
-        assertThat(sent).hasSize(45 * 3 + 23);
+        // the runs make no check call, as in the app.
+        assertThat(sent).hasSize(45 * 2 + 23);
         assertThat(sent).allSatisfy(body -> assertThat(json.readTree(body).path("provider").path("only")
                 .path(0).asString()).isEqualTo("example"));
         var directory = onlyDirectory();
@@ -99,8 +99,8 @@ class HarnessTest {
                 .doesNotContain("Incomplete")
                 .contains("| Valid tailoring replies | 45 of 45 |",
                         "| Runs with an invented claim (AI judge) | 0 of 45 judged |",
-                        "| Cost per run, mean and max (tailor and check) | $0.000002, $0.000002 ",
-                        "| Total spent, judge included | $0.000158 (158 of 158 calls reported a cost) |",
+                        "| Cost per run, mean and max (tailor and check) | $0.000001, $0.000001 ",
+                        "| Total spent, judge included | $0.000113 (113 of 113 calls reported a cost) |",
                         "| AI | 0 of 25 (0%) | 0 of 82 |");
         assertThat(directory.resolve("judge-sample.md")).exists();
         assertThat(directory.resolve("flags-to-review.md")).exists();

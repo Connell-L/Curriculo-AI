@@ -41,8 +41,9 @@ public class CvTailor {
     }
 
     /**
-     * Tailors the CV, then checks the result: first in code, then with a second AI call. The time limit
-     * covers both, and any retries. Last, it lists the lines of the CV that the result leaves out.
+     * Tailors the CV, then checks the result: first in code, then with a second AI call if there is
+     * anything for it to judge. The time limit covers both, and any retries. Last, it lists the lines of
+     * the CV that the result leaves out.
      */
     public TailorResponse tailor(TailorRequest request) {
         long deadline = nanoTime.getAsLong() + timeLimit.toNanos();
@@ -139,6 +140,9 @@ public class CvTailor {
      * with aiCheckCompleted false, so that the user still gets the CV.
      */
     private TailorResponse aiCheck(CheckRequest request, TailorResponse response, long deadline) {
+        if (request.parts().isEmpty()) {
+            return checkedByAi(response, response.flags());
+        }
         var ids = request.parts().stream().map(CheckRequest.Part::id).collect(Collectors.toSet());
         try {
             var reply = retryOnce(deadline, timeLeft -> {
@@ -151,12 +155,16 @@ public class CvTailor {
                 return answer;
             });
             var flags = Stream.concat(response.flags().stream(), reply.flags().stream()).toList();
-            return new TailorResponse(response.sections(), response.matched(), response.gaps(), flags, true);
+            return checkedByAi(response, flags);
         } catch (RuntimeException e) {
             // Only the type is logged: the message can quote the CV.
             log.warn("AI check failed: error={}", e.getClass().getSimpleName());
             return response;
         }
+    }
+
+    private static TailorResponse checkedByAi(TailorResponse response, List<TailorResponse.Flag> flags) {
+        return new TailorResponse(response.sections(), response.matched(), response.gaps(), flags, true);
     }
 
     private static Stream<TailorResponse.Part> parts(TailorResponse response) {

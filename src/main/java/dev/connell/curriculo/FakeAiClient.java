@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Canned replies, so no key, network or money is needed. A normal reply returns each line of the CV
- * unchanged. {@code AI_FAKE_SCENARIO} simulates the things that can go wrong.
+ * unchanged, so the AI check is skipped. {@code AI_FAKE_SCENARIO} simulates the things that can go wrong.
  */
 @Component
 @ConditionalOnProperty(name = "ai.mode", havingValue = "fake")
@@ -92,15 +92,23 @@ class FakeAiClient implements AiClient {
                 .forEach(line -> parts.add(new TailorResponse.Part("p" + (parts.size() + 1), line, line)));
         List<TailorResponse.Flag> flags = new ArrayList<>();
         if (addFalseClaim) {
-            var first = parts.getFirst();
-            parts.set(0, new TailorResponse.Part(
-                    first.id(), first.original(), first.original() + ", " + FALSE_CLAIM));
-            flags.add(new TailorResponse.Flag(first.id(), FALSE_CLAIM, "The original doesn't say this"));
+            reword(parts, ", " + FALSE_CLAIM);
+            flags.add(new TailorResponse.Flag(
+                    parts.getFirst().id(), FALSE_CLAIM, "The original doesn't say this"));
+        } else if (scenario == Scenario.CHECK_FAILED) {
+            // The check is skipped if nothing was reworded, so change something for it to fail on.
+            reword(parts, ".");
         }
         var entry = new TailorResponse.Entry(null, null, null, parts);
         var section = new TailorResponse.Section("CV", List.of(entry));
         return json.writeValueAsString(
                 new TailorResponse(List.of(section), List.of(), List.of(), flags, false));
+    }
+
+    /** Adds to the end of the first line. */
+    private static void reword(List<TailorResponse.Part> parts, String addition) {
+        var first = parts.getFirst();
+        parts.set(0, new TailorResponse.Part(first.id(), first.original(), first.original() + addition));
     }
 
     /** Gives up when the time runs out, as a real call would. */

@@ -11,18 +11,18 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Stops a prompt that has been recorded or compared from changing, which would make old recordings and
  * harness results misleading.
  *
  * <p>Pin a prompt once it has been recorded or compared, by adding it to {@code PINNED}. Until then it may
- * still be edited. A committed recording is caught below, but a harness comparison leaves nothing in the
- * repository, so pin those by hand. The hash is the SHA-256 of the file with Unix line endings:
- * {@code tr -d '\r' < file | sha256sum}. Never change or remove an entry.
+ * still be edited. A recording in {@code recordings} is caught below, but a harness comparison leaves
+ * nothing in the repository, so pin those by hand. The hash is the SHA-256 of the file with Unix line
+ * endings: {@code tr -d '\r' < file | sha256sum}. Never change or remove an entry.
  */
 class PromptVersionsTest {
 
@@ -53,17 +53,18 @@ class PromptVersionsTest {
         assertThat(hash).as(advice).isEqualTo(PINNED.get(version));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"recordings", "src/test/resources/recordings"})
-    void everyRecordedPromptIsPinned(String folder) throws IOException {
-        try (var files = Files.list(Path.of(folder))) {
+    // Not src/test/resources/recordings: those are written by hand, and need fixtures for the current
+    // versions before a new prompt has been tried.
+    @Test
+    void everyRecordedPromptIsPinned() throws IOException {
+        try (var files = Files.list(Path.of("recordings"))) {
             // By file name, so that no recording is read into a failure message.
             var versions = files.map(file -> file.getFileName().toString())
                     .filter(name -> name.endsWith(".json"))
                     .map(name -> name.replaceFirst("-[0-9a-f]{64}\\.json$", ""));
 
             assertThat(versions)
-                    .as("A recording in %s uses a prompt version that isn't pinned. Add it to PINNED", folder)
+                    .as("A recording in recordings/ uses a prompt version that isn't pinned. Add it to PINNED")
                     .isSubsetOf(PINNED.keySet());
         }
     }

@@ -119,7 +119,13 @@ A 400 or 413 response is in the [problem details](https://www.rfc-editor.org/rfc
 | 502 | The tailoring call failed or returned invalid output |
 | 503 | The daily or monthly budget is used up; the page offers the saved sample instead. See [limits and errors](#key-limits-and-errors) for what OpenRouter returns |
 
-`GET /api/health` wakes the backend, and returns the AI mode so the page can say where the user's text goes.
+`GET /api/health` wakes the backend. It returns the AI mode, so the page can say where the user's text goes, and the limits, so the page can state and check the ones the server applies:
+
+```json
+{ "status": "ok", "ai": "fake", "limits": { "cvsPerVisitorPerDay": 3, "cvLength": 12000, "advertLength": 8000 } }
+```
+
+The page and backend are deployed separately, so the page ignores any limit that is missing or isn't a positive whole number: it then states no number and doesn't check that length itself.
 
 ## Prompt rules
 

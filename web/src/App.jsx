@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { tailorCv, wakeBackend } from './api.js'
 import CvFile from './CvFile.jsx'
-import { MAX_ADVERT_LENGTH, MAX_CV_LENGTH } from './limits.js'
+import { cvCount, readLimits } from './limits.js'
 import Result from './Result.jsx'
 import RunDetails from './RunDetails.jsx'
 import sample from './sample.json'
@@ -17,10 +17,11 @@ export default function App() {
   const [error, setError] = useState('')
   // Development only: null unless the backend sends it.
   const [run, setRun] = useState(null)
-  const [aiMode, setAiMode] = useState(null)
+  // What the backend says about itself, which can take a minute to arrive if it is asleep.
+  const [{ aiMode, limits }, setBackend] = useState({ aiMode: null, limits: readLimits() })
 
   useEffect(() => {
-    wakeBackend().then(setAiMode)
+    wakeBackend().then(setBackend)
   }, [])
 
   // Reloading or leaving loses everything, as nothing is stored, and each visitor only gets a few results a day.
@@ -35,8 +36,8 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', ask)
   }, [hasWork])
 
-  const ready =
-    cv.trim() && advert.trim() && cv.length <= MAX_CV_LENGTH && advert.length <= MAX_ADVERT_LENGTH
+  // An unknown limit isn't checked here: the backend checks it anyway, and says what is wrong.
+  const ready = cv.trim() && advert.trim() && !(cv.length > limits.cvLength) && !(advert.length > limits.advertLength)
 
   async function submit(event) {
     event.preventDefault()
@@ -45,7 +46,7 @@ export default function App() {
     setError('')
     setRun(null)
     try {
-      const reply = await tailorCv(cv, advert)
+      const reply = await tailorCv(cv, advert, limits.cvsPerDay)
       setResult(reply.result)
       setRun(reply.run)
       setShowResult(true)
@@ -86,10 +87,10 @@ export default function App() {
             )}
             <form onSubmit={submit}>
               <div className="fields">
-                <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH}>
-                  <CvFile onText={setCv} />
+                <TextField label="Your CV" value={cv} onChange={setCv} max={limits.cvLength}>
+                  <CvFile onText={setCv} maxLength={limits.cvLength} />
                 </TextField>
-                <TextField label="Job advert" value={advert} onChange={setAdvert} max={MAX_ADVERT_LENGTH} />
+                <TextField label="Job advert" value={advert} onChange={setAdvert} max={limits.advertLength} />
               </div>
               <div className="submit">
                 <button type="submit" disabled={!ready}>
@@ -97,7 +98,11 @@ export default function App() {
                 </button>
                 <div className="small-print">
                   <PrivacyNotice aiMode={aiMode} />
-                  <p>You can send up to 3 CVs a day (days start at midnight UTC), including ones that fail.</p>
+                  <p>
+                    You can send {limits.cvsPerDay ? `up to ${cvCount(limits.cvsPerDay)}` : 'a limited number of CVs'} a
+                    day (days start at midnight UTC), including ones where tailoring fails. Input refused as missing, too
+                    long or too large doesn&apos;t count.
+                  </p>
                 </div>
               </div>
             </form>
@@ -144,6 +149,7 @@ function PrivacyNotice({ aiMode }) {
   )
 }
 
+// `max` is undefined until the backend has said what it is.
 // No maxLength on the textarea: it would silently cut off pasted text.
 function TextField({ label, value, onChange, max, children }) {
   const id = label.toLowerCase().replaceAll(' ', '-')
@@ -159,7 +165,8 @@ function TextField({ label, value, onChange, max, children }) {
         aria-describedby={`${id}-count`}
       />
       <p id={`${id}-count`} className={tooLong ? 'error' : 'count'}>
-        {value.length.toLocaleString('en-GB')} / {max.toLocaleString('en-GB')} characters
+        {value.length.toLocaleString('en-GB')}
+        {max ? ` / ${max.toLocaleString('en-GB')} characters` : value.length === 1 ? ' character' : ' characters'}
         {tooLong && ' (too long)'}
       </p>
       {children}

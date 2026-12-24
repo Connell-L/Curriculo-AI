@@ -47,6 +47,10 @@ class Limits {
         this.clientIpHeader = clientIpHeader.strip();
     }
 
+    int visitorCvs() {
+        return visitorCvs;
+    }
+
     /**
      * Counts one CV against the visitor and the day, before any AI call, so failed runs count too.
      *

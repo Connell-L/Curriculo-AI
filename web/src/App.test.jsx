@@ -55,14 +55,19 @@ async function submit() {
   await act(async () => fireEvent.click(submitButton()))
 }
 
+const limits = { cvsPerVisitorPerDay: 3, cvLength: 12_000, advertLength: 8_000 }
+const healthWith = (sent) => vi.fn().mockResolvedValue(respond(200, { status: 'ok', ai: 'fake', limits: sent }))
+const smallPrint = () => document.querySelector('.small-print').textContent
+
 // The wake-up call is answered separately, so that fetch only sees the tailoring calls.
 function renderWithFetch(fetch, health = vi.fn().mockResolvedValue(respond(200, { status: 'ok' }))) {
   vi.stubGlobal('fetch', (url, options) => (url.endsWith('/api/health') ? health(url) : fetch(url, options)))
   render(<App />)
 }
 
-test('shows the limits and only allows input within them', () => {
-  renderWithFetch(vi.fn())
+test("shows the backend's limits and only allows input within them", async () => {
+  await act(async () => renderWithFetch(vi.fn(), healthWith(limits)))
+  expect(smallPrint()).toContain('You can send up to 3 CVs a day')
   expect(screen.getByText('0 / 12,000 characters')).toBeTruthy()
   expect(screen.getByText('0 / 8,000 characters')).toBeTruthy()
   expect(submitButton().disabled).toBe(true)
@@ -81,6 +86,50 @@ test('shows the limits and only allows input within them', () => {
 
   type('Job advert', '   ')
   expect(submitButton().disabled).toBe(true)
+})
+
+test.each([
+  ['an older backend', vi.fn().mockResolvedValue(respond(200, { status: 'ok', ai: 'fake' }))],
+  ['an unreachable backend', vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))],
+  ['a reply that is not JSON', vi.fn().mockResolvedValue(new Response('<p>Starting</p>'))],
+  ['a null reply', vi.fn().mockResolvedValue(respond(200, null))],
+  ['unusable limits', healthWith({ cvsPerVisitorPerDay: '3', cvLength: -1, advertLength: 1.5 })],
+])('states and checks no limits with %s', async (_, health) => {
+  await act(async () => renderWithFetch(vi.fn(), health))
+
+  type('Your CV', 'a')
+  type('Job advert', 'a'.repeat(100_000))
+  expect(screen.getByText('1 character')).toBeTruthy()
+  expect(screen.getByText('100,000 characters')).toBeTruthy()
+  expect(smallPrint()).toContain('You can send a limited number of CVs a day')
+  expect(submitButton().disabled).toBe(false)
+})
+
+test('checks text already in the boxes when the limits arrive, without losing focus', async () => {
+  let wake
+  const health = vi.fn(() => new Promise((resolve) => (wake = resolve)))
+  renderWithFetch(vi.fn(), health)
+  const box = screen.getByLabelText('Your CV')
+  box.focus()
+  type('Your CV', 'a'.repeat(11))
+  type('Job advert', 'Java developer')
+  expect(submitButton().disabled).toBe(false)
+
+  await act(async () => wake(respond(200, { status: 'ok', limits: { ...limits, cvLength: 10 } })))
+
+  expect(screen.getByText('11 / 10 characters (too long)')).toBeTruthy()
+  expect(submitButton().disabled).toBe(true)
+  expect(document.activeElement).toBe(box)
+})
+
+test('words a limit of 1 CV correctly, before and after reaching it', async () => {
+  const fetch = vi.fn().mockResolvedValue(respond(429, {}))
+  await act(async () => renderWithFetch(fetch, healthWith({ ...limits, cvsPerVisitorPerDay: 1 })))
+  expect(smallPrint()).toContain('You can send up to 1 CV a day')
+
+  await submit()
+
+  expect(screen.getByRole('alert').textContent).toContain("today's limit of 1 CV.")
 })
 
 test.each([
@@ -152,7 +201,7 @@ test('shows progress during a slow run', async () => {
 test.each([
   [400, { detail: 'cv is required' }, 'cv is required'],
   [413, { detail: 'The request is too large' }, 'too large to send. Shorten them'],
-  [429, {}, "You've reached today's limit"],
+  [429, {}, "You've reached today's limit on CVs."],
   [502, {}, 'Tailoring failed'],
   [503, {}, 'reached its AI budget or daily limit'],
   [500, {}, 'Something went wrong'],

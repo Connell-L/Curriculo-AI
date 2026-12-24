@@ -1,5 +1,3 @@
-import { MAX_CV_LENGTH } from './limits.js'
-
 const MAX_BYTES = 10_000_000
 const MAX_PAGES = 30
 const PASTE = 'Paste your CV instead.'
@@ -21,9 +19,9 @@ const PDF = {
 
 /**
  * Reads a CV's text from a file, in the browser: the file is never sent anywhere. Returns the text and a
- * message about it, or throws a FileProblem.
+ * message about it, or throws a FileProblem. Without `maxLength`, the text's length isn't checked.
  */
-export async function readCvFile(file) {
+export async function readCvFile(file, maxLength) {
   const extension = file.name.split('.').pop().toLowerCase()
   if (extension === 'doc') {
     throw new FileProblem("This is an older Word file, which can't be read here. Save it as .docx and try again.")
@@ -64,10 +62,10 @@ export async function readCvFile(file) {
     throw new FileProblem(type.noText)
   }
 
-  const tooLong = text.length > MAX_CV_LENGTH
+  const tooLong = text.length > maxLength
   const length = text.length.toLocaleString('en-GB')
   const message = tooLong
-    ? `This CV is too long: ${length} characters, and the limit is ${MAX_CV_LENGTH.toLocaleString('en-GB')}. Shorten the text in the box.`
+    ? `This CV is too long: ${length} characters, and the limit is ${maxLength.toLocaleString('en-GB')}. Shorten the text in the box.`
     : type.check
   return { text, message, tooLong }
 }

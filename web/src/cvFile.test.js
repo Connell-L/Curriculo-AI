@@ -53,11 +53,17 @@ test('starts with the page headers, once each, wherever the main part is', async
 })
 
 test('gives a too-long CV back to shorten', async () => {
-  const { text, message, tooLong } = await readCvFile(docx(p('a'.repeat(12_001))))
+  const { text, message, tooLong } = await readCvFile(docx(p('a'.repeat(12_001))), 12_000)
   expect(text).toHaveLength(12_001)
   expect(tooLong).toBe(true)
   expect(message).toContain('12,001 characters, and the limit is 12,000')
-  expect((await readCvFile(docx(p('a'.repeat(12_000))))).tooLong).toBe(false)
+  expect((await readCvFile(docx(p('a'.repeat(12_000))), 12_000)).tooLong).toBe(false)
+})
+
+test("doesn't call a CV too long while the limit is unknown", async () => {
+  const { message, tooLong } = await readCvFile(docx(p('a'.repeat(100_000))))
+  expect(tooLong).toBe(false)
+  expect(message).toContain('Check the text in the box')
 })
 
 test.each([

@@ -129,6 +129,7 @@ test('live mode stops once the daily budget is spent', async ({ page, open, serv
 
 test('allows each visitor 3 CVs a day', async ({ page, open }) => {
   await open()
+  await expect(page.getByText('You can send up to 3 CVs a day')).toBeVisible()
   for (let cv = 1; cv <= 3; cv++) {
     await submit(page, CV)
     await expect(resultHeading(page)).toBeVisible()
@@ -138,6 +139,18 @@ test('allows each visitor 3 CVs a day', async ({ page, open }) => {
   await submit(page, CV)
 
   await expect(page.getByRole('alert')).toContainText("You've reached today's limit of 3 CVs.")
+})
+
+test("states and applies the backend's daily limit", async ({ page, open }) => {
+  await open({ LIMITS_VISITOR_CVS_PER_DAY: '1' })
+  await expect(page.getByText('You can send up to 1 CV a day')).toBeVisible()
+  await submit(page, CV)
+  await expect(resultHeading(page)).toBeVisible()
+  await button(page, 'Tailor another CV').click()
+
+  await submit(page, CV)
+
+  await expect(page.getByRole('alert')).toContainText("You've reached today's limit of 1 CV.")
 })
 
 function live(openRouter) {

@@ -27,7 +27,7 @@ You need Java 21. No API key is needed.
 Then, in another terminal:
 
 ```bash
-curl http://localhost:8080/api/health   # {"status":"ok"}
+curl http://localhost:8080/api/health   # {"status":"ok","ai":"fake","limits":{...}}
 curl http://localhost:8080/api/tailor -H 'Content-Type: application/json' \
   -d '{"cv": "Helped maintain Java services", "advert": "Java developer"}'
 ```
@@ -82,6 +82,8 @@ Each call logs the model, status, tokens, cost and time, never the CV or advert.
 | `LIMITS_DAILY_CVS` | `80` | CVs from everyone each day, then a 503, in case no cost is reported |
 | `LIMITS_CLIENT_IP_HEADER` | empty | The header a proxy puts the visitor's address in; `render.yaml` sets `CF-Connecting-IP` |
 
+The page reads the visitor limit, and the longest CV and advert, from `GET /api/health`, so changing `LIMITS_VISITOR_CVS_PER_DAY` changes what it says. If the backend can't be reached, or is too old to send them, the page states no numbers and leaves the length checks to the backend.
+
 A request body over 200,000 bytes gets a 413, and doesn't count as a CV. The longest CV and advert allowed stay well under this. The server reads no more than that into memory, though it may receive and throw away some of the rest, or close the connection on a much bigger body. This hasn't been tried behind Render's proxy.
 
 The daily limits are below. A day is a UTC day, and these apply in every mode. They are a backstop, not the safety net, which is the limit on the OpenRouter key:
@@ -90,7 +92,7 @@ The daily limits are below. A day is a UTC day, and these apply in every mode. T
 - Spending is checked before a CV is started, so CVs already running can take it past the limit.
 - A call that times out or reports no cost adds nothing to the spending, though it may be charged.
 - A visitor who changes address gets a new count, and people who share an address share one. IPv6 addresses are counted by their `/64`.
-- Failed runs count towards a visitor's 3.
+- Failed runs count towards a visitor's limit. Refused input (a 400 or 413) doesn't.
 
 ## Record and replay
 

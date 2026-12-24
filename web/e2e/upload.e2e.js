@@ -53,6 +53,7 @@ for (const [extension, message, expected] of [
 
 test('explains a Word file it cannot use, and keeps the text in the box', async ({ page, open }) => {
   await open()
+  await expect(page.getByText('/ 12,000 characters')).toBeVisible()
   const box = page.getByLabel('Your CV')
   const choose = (name, buffer) =>
     page.getByLabel('Fill in from a Word or PDF file').setInputFiles({ name, mimeType: 'application/octet-stream', buffer })
@@ -73,6 +74,7 @@ test('explains a Word file it cannot use, and keeps the text in the box', async 
 
 test('explains a PDF it cannot use, and keeps the text in the box', async ({ page, context, open }) => {
   await open()
+  await expect(page.getByText('/ 12,000 characters')).toBeVisible()
   const box = page.getByLabel('Your CV')
   const input = page.getByLabel('Fill in from a Word or PDF file')
   const choose = (buffer) => input.setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer })

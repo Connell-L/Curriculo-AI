@@ -7,7 +7,7 @@ const holdsFiles = (event) => event.dataTransfer.types.includes('Files')
  * Lets the user fill in the CV box from a file, which stays on their device. They can choose it, or drop
  * it anywhere on the field that this is in.
  */
-export default function CvFile({ onText }) {
+export default function CvFile({ onText, maxLength }) {
   const [status, setStatus] = useState({ message: '' })
   const [dragging, setDragging] = useState(false)
   const latest = useRef(null)
@@ -71,7 +71,7 @@ export default function CvFile({ onText }) {
     let next
     let text
     try {
-      const cv = await readCvFile(file)
+      const cv = await readCvFile(file, maxLength)
       text = cv.text
       next = { message: cv.message, isError: cv.tooLong }
     } catch (e) {

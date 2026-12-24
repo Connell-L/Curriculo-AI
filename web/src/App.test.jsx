@@ -337,7 +337,7 @@ test('adds a part with no original only if accepted', async () => {
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
   await submit()
 
-  expect(screen.getByText('Nothing in your CV matches, so this is left out.')).toBeTruthy()
+  expect(screen.getByText('You have no original to keep here, so this is left out.')).toBeTruthy()
   fireEvent.click(button('Leave out'))
   expect(screen.getByText('Left out: Managed a team')).toBeTruthy()
   expect(await copy()).toBe(expectedText)

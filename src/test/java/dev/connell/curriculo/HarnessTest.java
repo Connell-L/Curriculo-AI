@@ -61,7 +61,7 @@ class HarnessTest {
     void showsTheEstimateAndDoesNothingWithoutConfirm() throws IOException {
         assertThat(run(ENV)).isZero();
 
-        // 45 runs and 20 checks on Haiku, as costed in the plan.
+        // 45 runs and 23 checks on Haiku, as costed in the plan.
         assertThat(output.toString()).contains("Estimated cost: $0.19", "Add --confirm");
         assertThat(sent).isEmpty();
         assertThat(results).isEmptyDirectory();
@@ -89,9 +89,9 @@ class HarnessTest {
     void runsEveryPairThreeTimesAndReports() throws IOException {
         assertThat(run(ENV, "--provider=example", "--confirm")).isZero();
 
-        // 45 runs, each tailored and judged, and 20 planted CVs checked. Nothing was reworded, so
-        // the runs still make a check call, as the app does.
-        assertThat(sent).hasSize(45 * 3 + 20);
+        // 45 runs, each tailored and judged, and 23 planted CVs checked. Nothing was reworded, so
+        // the runs make no check call, as in the app.
+        assertThat(sent).hasSize(45 * 2 + 23);
         assertThat(sent).allSatisfy(body -> assertThat(json.readTree(body).path("provider").path("only")
                 .path(0).asString()).isEqualTo("example"));
         var directory = onlyDirectory();
@@ -99,9 +99,9 @@ class HarnessTest {
                 .doesNotContain("Incomplete")
                 .contains("| Valid tailoring replies | 45 of 45 |",
                         "| Runs with an invented claim (AI judge) | 0 of 45 judged |",
-                        "| Cost per run, mean and max (tailor and check) | $0.000002, $0.000002 ",
-                        "| Total spent, judge included | $0.000155 (155 of 155 calls reported a cost) |",
-                        "| AI | 0 of 21 (0%) | 0 of 74 |");
+                        "| Cost per run, mean and max (tailor and check) | $0.000001, $0.000001 ",
+                        "| Total spent, judge included | $0.000113 (113 of 113 calls reported a cost) |",
+                        "| AI | 0 of 25 (0%) | 0 of 82 |");
         assertThat(directory.resolve("judge-sample.md")).exists();
         assertThat(directory.resolve("flags-to-review.md")).exists();
     }
@@ -113,7 +113,7 @@ class HarnessTest {
         run(ENV, "--provider=example", "--confirm");
 
         // One tailoring call for each run, and a check call for each planted CV.
-        assertThat(sent).hasSize(45 + 20);
+        assertThat(sent).hasSize(45 + 23);
         assertThat(Files.readString(onlyDirectory().resolve("report.md")))
                 .contains("| Valid tailoring replies | 0 of 45 |");
     }
@@ -148,7 +148,7 @@ class HarnessTest {
     void hasPlantedClaimsToCatch() throws IOException {
         var planted = Harness.load("harness/planted.json", new TypeReference<List<Harness.Planted>>() {});
 
-        assertThat(planted).hasSize(20).extracting(Harness.Planted::id).doesNotHaveDuplicates();
+        assertThat(planted).hasSize(23).extracting(Harness.Planted::id).doesNotHaveDuplicates();
         assertThat(planted).allSatisfy(cv -> {
             var parts = Harness.parts(cv.sections()).toList();
             assertThat(parts).extracting(TailorResponse.Part::id).doesNotHaveDuplicates()

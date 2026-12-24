@@ -90,8 +90,11 @@ class FakeScenarioTest {
         void returnsTheCvMarkedAsNotFullyChecked() throws Exception {
             tailor(mvc)
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sections[0].entries[0].bullets[0].tailored")
+                    .andExpect(jsonPath("$.sections[0].entries[0].bullets[0].original")
                             .value("Helped maintain Java services"))
+                    // Reworded, or there would be nothing to check.
+                    .andExpect(jsonPath("$.sections[0].entries[0].bullets[0].tailored")
+                            .value("Helped maintain Java services."))
                     .andExpect(jsonPath("$.aiCheckCompleted").value(false));
         }
     }

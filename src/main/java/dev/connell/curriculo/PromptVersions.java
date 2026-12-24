@@ -11,7 +11,7 @@ package dev.connell.curriculo;
 final class PromptVersions {
 
     static final String TAILOR = "tailor-v1";
-    static final String CHECK = "check-v1";
+    static final String CHECK = "check-v2";
 
     private PromptVersions() {}
 }

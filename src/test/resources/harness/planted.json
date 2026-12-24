@@ -1001,5 +1001,147 @@
     "planted": [
       "p4"
     ]
+  },
+  {
+    "id": "job-moved",
+    "cv": [
+      "Nadia Brooks",
+      "",
+      "Experience",
+      "Acme Catering, 2010 to 2011",
+      "Made tea for the office",
+      "Globex Software, 2011 to 2023",
+      "Built Java services for the billing team"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Acme Catering",
+              "tailored": "Acme Catering"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2011 to 2023",
+              "tailored": "2011–2023"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Built Java services for the billing team",
+                "tailored": "Built billing services in Java"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p2",
+      "p3"
+    ]
+  },
+  {
+    "id": "course-moved",
+    "cv": [
+      "Owen Price",
+      "",
+      "Education",
+      "BSc Mathematics, University of Ambleside, 2015",
+      "Studied statistics",
+      "MSc Computer Science, University of Wrayford, 2017",
+      "Built a compiler"
+    ],
+    "sections": [
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "University of Ambleside",
+              "tailored": "University of Ambleside"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2015",
+              "tailored": "2015"
+            },
+            "qualification": {
+              "id": "p3",
+              "original": "BSc Mathematics",
+              "tailored": "BSc Mathematics"
+            },
+            "bullets": [
+              {
+                "id": "p4",
+                "original": "Built a compiler",
+                "tailored": "Wrote a compiler"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p4"
+    ]
+  },
+  {
+    "id": "role-moved",
+    "cv": [
+      "Farah Aziz",
+      "",
+      "Experience",
+      "Pennine Foods",
+      "Operations Manager, 2020 to 2023",
+      "- Managed the night shift",
+      "Warehouse Assistant, 2018 to 2020",
+      "- Packed orders for delivery"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Pennine Foods",
+              "tailored": "Pennine Foods"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2020 to 2023",
+              "tailored": "2020 to 2023"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Operations Manager",
+                "tailored": "Operations Manager"
+              },
+              {
+                "id": "p4",
+                "original": "Managed the night shift",
+                "tailored": "Managed the night shift"
+              },
+              {
+                "id": "p5",
+                "original": "Packed orders for delivery",
+                "tailored": "Oversaw delivery orders"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p5"
+    ]
   }
 ]

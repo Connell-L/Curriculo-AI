@@ -248,7 +248,7 @@ function FlaggedPart({ part, flags, decision, onDecide }) {
       <dl>
         <div>
           <dt>Your original</dt>
-          <dd>{part.original || 'Nothing in your CV matches, so this is left out.'}</dd>
+          <dd>{part.original || 'You have no original to keep here, so this is left out.'}</dd>
         </div>
         <div>
           <dt>AI&apos;s version</dt>

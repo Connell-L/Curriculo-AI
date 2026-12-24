@@ -71,7 +71,9 @@ class CvTailorTest {
 
     @Test
     void retriesAnInvalidReplyOnceAndDoesNotTrustItsAiCheckClaim() {
-        var replies = new ArrayDeque<>(List.of("not JSON", VALID));
+        // Reworded, so that there is something for the check to judge.
+        var replies = new ArrayDeque<>(List.of("not JSON",
+                VALID.replace("\"tailored\": \"Sam Example\"", "\"tailored\": \"Sam Example.\"")));
         var cvTailor = tailor(client(request -> replies.remove(), request -> "no check"));
 
         var response = cvTailor.tailor(new TailorRequest("Sam Example", "Java developer"));
@@ -117,9 +119,61 @@ class CvTailorTest {
         var response = cvTailor.tailor(CV);
 
         assertThat(checked.get().cv()).isEqualTo(CV.cv());
-        assertThat(checked.get().parts()).extracting(TailorResponse.Part::id).containsExactly("p1");
+        assertThat(checked.get().parts()).extracting(CheckRequest.Part::id).containsExactly("p1");
         assertThat(response.flags())
                 .containsExactly(new TailorResponse.Flag("p1", "Led", "The original says helped"));
+        assertThat(response.aiCheckCompleted()).isTrue();
+    }
+
+    @Test
+    void skipsTheCheckWhenNothingWasRewordedOrMoved() {
+        var unchanged = REWORDED.replace("Led Java services", "Helped maintain Java services");
+        var checks = new AtomicInteger();
+        var cvTailor = tailor(client(request -> unchanged, request -> {
+            checks.incrementAndGet();
+            return FLAG;
+        }));
+
+        var response = cvTailor.tailor(CV);
+
+        assertThat(checks).hasValue(0);
+        assertThat(response.aiCheckCompleted()).isTrue();
+        assertThat(response.flags()).isEmpty();
+    }
+
+    @Test
+    void sendsEachPartWithItsJobAndSendsMovedPartsEvenIfUnchanged() {
+        var cv = new TailorRequest("""
+                Experience
+                Acme, 2010 to 2011
+                Made tea
+                Globex, 2011 to 2023
+                Built Java services
+                """, "Java developer");
+        var moved = """
+                {"sections": [{"heading": "Experience", "entries": [{
+                  "employer": {"id": "p1", "original": "Acme", "tailored": "Acme"},
+                  "dates": {"id": "p2", "original": "2010 to 2011", "tailored": "2010 to 2011"},
+                  "bullets": [
+                    {"id": "p3", "original": "Built Java services", "tailored": "Built Java services"},
+                    {"id": "p4", "original": "Made tea", "tailored": "Made the tea"}]}]}],
+                 "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false}
+                """;
+        var checked = new AtomicReference<CheckRequest>();
+        var cvTailor = tailor(client(request -> moved, request -> {
+            checked.set(request);
+            return "{\"flags\": []}";
+        }));
+
+        var response = cvTailor.tailor(cv);
+
+        assertThat(checked.get().parts()).containsExactly(
+                new CheckRequest.Part("p3", "Built Java services", "Built Java services", "Acme",
+                        "2010 to 2011", null),
+                new CheckRequest.Part("p4", "Made tea", "Made the tea", "Acme", "2010 to 2011", null));
+        assertThat(response.flags()).extracting(TailorResponse.Flag::partId).containsExactly("p3");
+        assertThat(response.sections().getFirst().entries().getFirst().bullets().getFirst().original())
+                .isEmpty();
         assertThat(response.aiCheckCompleted()).isTrue();
     }
 

@@ -114,9 +114,9 @@ test('sends the input and shows the result, requirements and gaps', async () => 
   expect(JSON.parse(options.body)).toEqual({ cv: 'Helped maintain Java services', advert: 'Java developer' })
   expect(screen.getByText('Java')).toBeTruthy()
   expect(screen.getByText('Kubernetes')).toBeTruthy()
-  // Flagged parts keep the original wording, and HTML stays as text.
-  expect(document.querySelector('pre').textContent).toBe(expectedText)
-  expect(document.querySelector('pre').children).toHaveLength(0)
+  // HTML stays as text.
+  expect(screen.getByText('Wrote <b>automated</b> tests')).toBeTruthy()
+  expect(document.querySelector('.cv b')).toBeNull()
 })
 
 test('copies the result as plain text', async () => {
@@ -138,14 +138,15 @@ test('shows progress during a slow run', async () => {
 
   await submit()
   expect(screen.getByText(/Tailoring your CV/)).toBeTruthy()
-  expect(submitButton().disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Tailor my CV' })).toBeNull()
+  expect(document.activeElement.textContent).toBe('Tailoring your CV')
 
   act(() => vi.advanceTimersByTime(5000))
   expect(screen.getByText(/may be waking up/)).toBeTruthy()
 
   await act(async () => finish(respond(200, reply)))
   expect(screen.queryByText(/Tailoring your CV/)).toBeNull()
-  expect(submitButton().disabled).toBe(false)
+  expect(document.activeElement.textContent).toBe('Your tailored CV')
 })
 
 test.each([
@@ -199,7 +200,16 @@ const falseClaimReply = {
 }
 
 const button = (name) => screen.getByRole('button', { name })
-const preview = () => document.querySelector('pre').textContent
+const cvText = () => document.querySelector('.cv').textContent
+
+function stubClipboard() {
+  const writeText = vi.fn().mockResolvedValue()
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  return async () => {
+    await act(async () => fireEvent.click(button('Copy as plain text')))
+    return writeText.mock.lastCall[0]
+  }
+}
 const originalCv = 'CV\n\nHelped maintain Java services\nWrote unit tests'
 const aiCv = 'CV\n\nHelped maintain Java services, leading a team of 5\nWrote unit tests'
 
@@ -209,7 +219,7 @@ test('shows a flagged part with both versions and the reasons', async () => {
   await submit()
 
   // One item, although the part has two flags.
-  const items = document.querySelectorAll('.flagged li')
+  const items = document.querySelectorAll('.flagged')
   expect(items).toHaveLength(1)
   expect([...items[0].querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual([
     'Helped maintain Java services',
@@ -217,40 +227,68 @@ test('shows a flagged part with both versions and the reasons', async () => {
     "“leading a team of 5”: The original doesn't say this",
     "“5”: This number isn't in your CV",
   ])
+  expect([...items[0].querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['leading a team of 5'])
 })
 
-test('uses the AI version only for an accepted part, in the preview and the copy', async () => {
-  const writeText = vi.fn().mockResolvedValue()
-  vi.stubGlobal('navigator', { clipboard: { writeText } })
+test('uses the AI version only for an accepted part, in the CV and the copy', async () => {
+  const copy = stubClipboard()
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, falseClaimReply)))
   await submit()
-  const copy = () => act(async () => fireEvent.click(button('Copy as plain text')))
 
-  await copy()
-  expect(writeText).toHaveBeenLastCalledWith(originalCv)
+  expect(screen.getByText('1 flagged change left to check')).toBeTruthy()
+  expect(await copy()).toBe(originalCv)
 
-  fireEvent.click(button('Accept'))
-  expect(button('Accept').getAttribute('aria-pressed')).toBe('true')
-  expect(preview()).toBe(aiCv)
+  fireEvent.click(button("Use AI's version"))
+  expect(cvText()).toContain('leading a team of 5')
+  expect(screen.getByText(/checked every flagged change/)).toBeTruthy()
   expect(screen.queryByText('Copied')).toBeNull()
-  await copy()
-  expect(writeText).toHaveBeenLastCalledWith(aiCv)
+  expect(await copy()).toBe(aiCv)
 
-  fireEvent.click(button('Reject'))
-  expect(button('Reject').getAttribute('aria-pressed')).toBe('true')
-  expect(button('Accept').getAttribute('aria-pressed')).toBe('false')
-  await copy()
-  expect(writeText).toHaveBeenLastCalledWith(originalCv)
+  // The decision can be changed, and keyboard focus isn't lost on the way.
+  expect(document.activeElement).toBe(button('Change'))
+  fireEvent.click(button('Change'))
+  expect(button("Use AI's version").getAttribute('aria-pressed')).toBe('true')
+  expect(document.activeElement).toBe(button('Keep mine'))
+  fireEvent.click(button('Keep mine'))
+  expect(cvText()).not.toContain('leading a team of 5')
+  expect(await copy()).toBe(originalCv)
 })
 
 test('adds a part with no original only if accepted', async () => {
+  const copy = stubClipboard()
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
   await submit()
 
   expect(screen.getByText('Nothing in your CV matches, so this is left out.')).toBeTruthy()
-  fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[1])
-  expect(preview()).toContain('Managed a team')
-  expect(preview()).toContain('Helped maintain Java services')
+  fireEvent.click(button('Leave out'))
+  expect(screen.getByText('Left out: Managed a team')).toBeTruthy()
+  expect(await copy()).toBe(expectedText)
+
+  fireEvent.click(button('Change'))
+  fireEvent.click(button('Add it'))
+  expect(await copy()).toBe(expectedText.replace('Wrote', 'Managed a team\nWrote'))
+})
+
+test('shows a flagged employer or date, and marks unflagged rewording', async () => {
+  const flags = ['p1', 'p2'].map((partId) => ({ partId, claim: 'x', reason: 'Changed' }))
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, { ...reply, flags })))
+  await submit()
+
+  expect(document.querySelectorAll('.flagged')).toHaveLength(2)
+  expect([...document.querySelectorAll('.cv .reworded')].map((e) => e.textContent)).toContain('Led Java services')
+})
+
+test('keeps the result and its decisions when going back to the form', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, falseClaimReply)))
+  await submit()
+  fireEvent.click(button("Use AI's version"))
+
+  fireEvent.click(button('Tailor another CV'))
+  expect(screen.getByLabelText('Your CV').value).toBe('Helped maintain Java services')
+  expect(screen.queryByRole('heading', { name: 'Sample result' })).toBeNull()
+
+  fireEvent.click(button('Back to your result'))
+  expect(button('Change')).toBeTruthy()
 })
 
 test('warns only if the AI check did not run', async () => {
@@ -260,6 +298,7 @@ test('warns only if the AI check did not run', async () => {
   await submit()
   expect(screen.getByRole('alert').textContent).toContain('only partly checked')
 
+  fireEvent.click(button('Tailor another CV'))
   await submit()
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -272,20 +311,20 @@ test('shows the saved sample and wakes the backend without waiting for it', () =
   expect(health).toHaveBeenCalledWith('/api/health')
   expect(fetch).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
-  expect(preview()).toContain('Helped maintain Java services')
-  expect(preview()).not.toContain('leading a team of 5')
+  expect(cvText()).toContain('Helped maintain Java services')
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('replaces the sample with the result', async () => {
+  const copy = stubClipboard()
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
 
-  fireEvent.click(button('Accept'))
+  fireEvent.click(button("Use AI's version"))
   await submit()
 
   expect(screen.queryByRole('heading', { name: 'Sample result' })).toBeNull()
   // A choice made in the sample doesn't carry over.
-  expect(preview()).toBe(expectedText)
+  expect(await copy()).toBe(expectedText)
 })
 
 test('keeps the sample if waking the backend and tailoring fail', async () => {

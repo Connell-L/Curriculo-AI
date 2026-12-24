@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { tailorCv, wakeBackend } from './api.js'
+import { markClaims } from './markClaims.js'
 import { toPlainText } from './plainText.js'
 import sample from './sample.json'
 
@@ -12,6 +13,8 @@ export default function App() {
   const [advert, setAdvert] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
+  // Going back to the form keeps the result, as each visitor only gets a few a day.
+  const [showResult, setShowResult] = useState(false)
   const [error, setError] = useState('')
   const [aiMode, setAiMode] = useState(null)
 
@@ -29,7 +32,9 @@ export default function App() {
     setError('')
     try {
       setResult(await tailorCv(cv, advert))
+      setShowResult(true)
     } catch (e) {
+      setShowResult(false)
       setError(e.message)
     } finally {
       setLoading(false)
@@ -37,29 +42,57 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1>Curriculo-AI</h1>
-      <p>Tailor your CV to a job advert.</p>
-      <PrivacyNotice aiMode={aiMode} />
-      <p>You can send up to 3 CVs a day (days start at midnight UTC), including ones that fail.</p>
+    <div className="page">
+      <header className="top">
+        <span className="brand">Curriculo-AI</span>
+        <a href="https://github.com/Connell-L/Curriculo-AI">Source on GitHub</a>
+      </header>
+      <main>
+        {loading && <Progress />}
 
-      <form onSubmit={submit}>
-        <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH} />
-        <TextField label="Job advert" value={advert} onChange={setAdvert} max={MAX_ADVERT_LENGTH} />
-        <button type="submit" disabled={!ready || loading}>
-          Tailor my CV
-        </button>
-      </form>
+        {!loading && !showResult && (
+          <>
+            <h1>Tailor your CV to a job advert, and check what changed</h1>
+            <p className="intro">
+              AI rewords your CV for one job. Claims your original doesn&apos;t support are flagged for you to decide on.
+              It won&apos;t catch them all, so read the result before you use it.
+            </p>
+            {error && (
+              <p className="error-box" role="alert">
+                {error}
+              </p>
+            )}
+            {result && (
+              <button type="button" className="secondary" onClick={() => setShowResult(true)}>
+                Back to your result
+              </button>
+            )}
+            <form onSubmit={submit}>
+              <div className="fields">
+                <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH} />
+                <TextField label="Job advert" value={advert} onChange={setAdvert} max={MAX_ADVERT_LENGTH} />
+              </div>
+              <div className="submit">
+                <button type="submit" disabled={!ready}>
+                  Tailor my CV
+                </button>
+                <div className="small-print">
+                  <PrivacyNotice aiMode={aiMode} />
+                  <p>You can send up to 3 CVs a day (days start at midnight UTC), including ones that fail.</p>
+                </div>
+              </div>
+            </form>
+            {!result && <Result title="Sample result" result={sample} isSample />}
+          </>
+        )}
 
-      {loading && <Progress />}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {result && <Result title="Your tailored CV" result={result} />}
-      {!result && !loading && <Sample />}
-    </main>
+        {result && (
+          <div hidden={!showResult}>
+            <Result title="Your tailored CV" result={result} onStartAgain={() => setShowResult(false)} />
+          </div>
+        )}
+      </main>
+    </div>
   )
 }
 
@@ -95,11 +128,11 @@ function TextField({ label, value, onChange, max }) {
   const id = label.toLowerCase().replaceAll(' ', '-')
   const tooLong = value.length > max
   return (
-    <div>
+    <div className="field">
       <label htmlFor={id}>{label}</label>
       <textarea
         id={id}
-        rows="10"
+        rows="16"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={tooLong}
@@ -114,6 +147,7 @@ function TextField({ label, value, onChange, max }) {
 }
 
 function Progress() {
+  const heading = useFocusOnMount()
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
@@ -121,133 +155,304 @@ function Progress() {
   }, [])
 
   return (
-    <div role="status">
-      <progress aria-label="Tailoring progress" />
-      <p>
-        Tailoring your CV… <span aria-hidden="true">{seconds}s</span>
-      </p>
-      {seconds >= 5 && <p>This is taking longer than usual. The server may be waking up.</p>}
-    </div>
-  )
-}
-
-// Shown until there is a result, so there is something to see while the backend wakes.
-function Sample() {
-  return (
     <>
-      <p className="notice">
-        Below is a saved sample for a made-up person, produced in fake mode. The added claim is planted, to show how
-        claims are flagged.
+      <div className="progress-heading">
+        <h1 ref={heading} tabIndex={-1}>
+          Tailoring your CV
+        </h1>
+        <span className="elapsed" aria-hidden="true">
+          {seconds}s
+        </span>
+      </div>
+      <div className="bar" aria-hidden="true" />
+      <p className="intro" role="status">
+        {seconds >= 5 && 'This is taking longer than usual. The server may be waking up.'}
       </p>
-      <Result title="Sample result" result={sample} isSample />
+      <section className="panel" aria-labelledby="how-to-read">
+        <h2 id="how-to-read">How to read your result</h2>
+        <dl className="key">
+          <div>
+            <dt>
+              <mark>Highlighted</mark>
+            </dt>
+            <dd>A claim your CV may not support. You choose your wording or the AI&apos;s.</dd>
+          </div>
+          <div>
+            <dt>
+              <span className="reworded">Dotted underline</span>
+            </dt>
+            <dd>AI&apos;s wording. Still worth reading, even if it isn&apos;t flagged.</dd>
+          </div>
+          <div>
+            <dt>Plain text</dt>
+            <dd>Your own words, unchanged.</dd>
+          </div>
+        </dl>
+      </section>
     </>
   )
 }
 
+// Moves keyboard and screen reader users to a new view's heading, since the button they used is gone.
+function useFocusOnMount(enabled = true) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (enabled) {
+      ref.current.focus()
+    }
+  }, [enabled])
+  return ref
+}
+
 // Everything from the server goes into the page as React text, never as HTML.
-function Result({ title, result, isSample = false }) {
+function Result({ title, result, onStartAgain, isSample = false }) {
+  const id = useId()
+  const heading = useFocusOnMount(!isSample)
   // The IDs of the flagged parts where the user chose the AI's version, or chose to keep their own.
   const [decisions, setDecisions] = useState({})
   const [copyMessage, setCopyMessage] = useState('')
-  const accepted = new Set(Object.keys(decisions).filter((id) => decisions[id]))
-  const text = toPlainText(result, accepted)
+  const flaggedIds = new Set(result.flags.map((flag) => flag.partId))
+  const left = [...flaggedIds].filter((partId) => decisions[partId] === undefined).length
+  const Heading = isSample ? 'h2' : 'h1'
 
-  function decide(id, accept) {
-    setDecisions({ ...decisions, [id]: accept })
+  function decide(partId, accept) {
+    setDecisions({ ...decisions, [partId]: accept })
     setCopyMessage('')
   }
 
   async function copy() {
+    const accepted = new Set(Object.keys(decisions).filter((partId) => decisions[partId]))
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(toPlainText(result, accepted))
       setCopyMessage('Copied')
     } catch {
       setCopyMessage("Couldn't copy. Select the text and copy it yourself.")
     }
   }
 
+  function renderPart(part) {
+    if (!flaggedIds.has(part.id)) {
+      return <span className={part.tailored === part.original ? undefined : 'reworded'}>{part.tailored}</span>
+    }
+    return (
+      <FlaggedPart
+        part={part}
+        flags={result.flags.filter((flag) => flag.partId === part.id)}
+        decision={decisions[part.id]}
+        onDecide={(accept) => decide(part.id, accept)}
+      />
+    )
+  }
+
   return (
-    <section aria-labelledby="result-heading">
-      <h2 id="result-heading">{title}</h2>
+    <section className="result" aria-labelledby={id}>
+      <div className="result-heading">
+        <div>
+          <Heading id={id} ref={heading} tabIndex={-1}>
+            {title}
+          </Heading>
+          <p role="status">{progressMessage(flaggedIds.size, left)}</p>
+        </div>
+        <div>
+          <div className="actions">
+            {onStartAgain && (
+              <button type="button" className="secondary" onClick={onStartAgain}>
+                Tailor another CV
+              </button>
+            )}
+            <button type="button" className={isSample ? 'secondary' : undefined} onClick={copy}>
+              Copy as plain text
+            </button>
+          </div>
+          <p className="copied" role="status">
+            {copyMessage}
+          </p>
+        </div>
+      </div>
+      {isSample && (
+        <p>
+          This is a saved sample for a made-up person, produced in fake mode. The added claim is planted, to show how
+          claims are flagged.
+        </p>
+      )}
       {!result.aiCheckCompleted && !isSample && (
         <p className="warning" role="alert">
           This CV was only partly checked: the AI claim check didn&apos;t run. Read it carefully before you use it.
         </p>
       )}
-      <Flagged result={result} decisions={decisions} onDecide={decide} />
-      <pre>{text}</pre>
-      <button type="button" onClick={copy}>
-        Copy as plain text
-      </button>{' '}
-      <span role="status">{copyMessage}</span>
+      <p className="muted">
+        {left > 0 && 'Until you accept a change, your CV keeps your original wording. '}
+        <span className="reworded">Dotted underlines</span> mark AI&apos;s wording.
+      </p>
 
-      <Requirements title="Matched requirements" items={result.matched} />
-      <Requirements title="Gaps" items={result.gaps} />
+      <article className="cv" aria-label="CV preview">
+        {result.sections.map((section, index) => (
+          <section key={index}>
+            {section.heading && <h3>{section.heading}</h3>}
+            {section.entries.map((entry, i) => (
+              <Entry key={i} entry={entry} flaggedIds={flaggedIds} renderPart={renderPart} />
+            ))}
+          </section>
+        ))}
+      </article>
+
+      {(result.matched.length > 0 || result.gaps.length > 0) && (
+        <section className="panel">
+          <h2>How your CV fits the advert</h2>
+          <div className="fit">
+            <Requirements title="Matched requirements" items={result.matched} />
+            <Requirements title="Gaps" items={result.gaps} />
+          </div>
+        </section>
+      )}
     </section>
   )
 }
 
-// One item for each flagged part, however many flags it has.
-function Flagged({ result: { sections, flags }, decisions, onDecide }) {
-  const parts = sections
-    .flatMap((section) => section.entries)
-    .flatMap((entry) => [entry.qualification, entry.employer, entry.dates, ...entry.bullets])
-    .filter((part) => part && flags.some((flag) => flag.partId === part.id))
-  if (parts.length === 0) {
-    return null
+function progressMessage(total, left) {
+  if (total === 0) {
+    return 'No claims were flagged. Read it through before you use it.'
   }
+  if (left === 0) {
+    return "You've checked every flagged change. Read it through once more before you use it."
+  }
+  return `${left} flagged ${left === 1 ? 'change' : 'changes'} left to check`
+}
+
+function Entry({ entry, flaggedIds, renderPart }) {
+  const titles = [entry.qualification, entry.employer].filter(Boolean)
+  const header = [...titles, entry.dates].filter(Boolean)
+  // A flagged part needs a line of its own.
+  const inline = header.filter((part) => !flaggedIds.has(part.id))
+  const flagged = header.filter((part) => flaggedIds.has(part.id))
 
   return (
-    <>
-      <h3>Check these changes</h3>
-      <p>Until you accept a change, the CV below keeps your original wording.</p>
-      <ul className="flagged">
-        {parts.map((part, index) => (
-          <li key={part.id}>
-            <dl>
-              <div>
-                <dt>Your original</dt>
-                <dd>{part.original || 'Nothing in your CV matches, so this is left out.'}</dd>
-              </div>
-              <div>
-                <dt>AI&apos;s version</dt>
-                <dd id={`change-${index}`}>{part.tailored}</dd>
-              </div>
-              <div>
-                <dt>Why it&apos;s flagged</dt>
-                {flags
-                  .filter((flag) => flag.partId === part.id)
-                  .map((flag, i) => (
-                    <dd key={i}>
-                      “{flag.claim}”: {flag.reason}
-                    </dd>
-                  ))}
-              </div>
-            </dl>
-            {[
-              ['Accept', true],
-              ['Reject', false],
-            ].map(([label, accept]) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={decisions[part.id] === accept}
-                aria-describedby={`change-${index}`}
-                onClick={() => onDecide(part.id, accept)}
-              >
-                {label}
-              </button>
-            ))}
-          </li>
+    <div className="entry">
+      {inline.length > 0 && (
+        <div className="entry-heading">
+          {inline.map((part) => (
+            <div key={part.id} className={part === entry.dates ? 'dates' : 'title'}>
+              {renderPart(part)}
+            </div>
+          ))}
+        </div>
+      )}
+      {flagged.map((part) => (
+        <div key={part.id}>{renderPart(part)}</div>
+      ))}
+      {entry.bullets.length > 0 && (
+        // Without a job or course above it, an entry is a block of text rather than a list of points.
+        <ul className={header.length > 0 ? undefined : 'block'}>
+          {entry.bullets.map((part) => (
+            <li key={part.id}>{renderPart(part)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// One item for each flagged part, however many flags it has. Once decided it shrinks to the chosen
+// wording, so the CV reads as it will be copied.
+function FlaggedPart({ part, flags, decision, onDecide }) {
+  const id = useId()
+  const [open, setOpen] = useState(decision === undefined)
+  const button = useRef(null)
+  const moveFocus = useRef(false)
+
+  // The button just pressed has been replaced, so focus moves to its replacement.
+  useEffect(() => {
+    if (moveFocus.current) {
+      button.current.focus()
+      moveFocus.current = false
+    }
+  }, [open])
+
+  function toggle(value) {
+    moveFocus.current = true
+    setOpen(value)
+  }
+
+  function choose(accept) {
+    onDecide(accept)
+    toggle(false)
+  }
+
+  if (!open) {
+    const text = decision ? part.tailored : part.original
+    return (
+      <div className="decided">
+        {text ? (
+          <span id={id} className={decision ? 'reworded' : undefined}>
+            {text}
+          </span>
+        ) : (
+          <span id={id} className="left-out">
+            Left out: {part.tailored}
+          </span>
+        )}
+        <button ref={button} type="button" className="link" aria-describedby={id} onClick={() => toggle(true)}>
+          Change
+        </button>
+      </div>
+    )
+  }
+
+  const choices = part.original
+    ? [
+        ['Keep mine', false],
+        ["Use AI's version", true],
+      ]
+    : [
+        ['Leave out', false],
+        ['Add it', true],
+      ]
+  return (
+    <div className="flagged">
+      <dl>
+        <div>
+          <dt>Your original</dt>
+          <dd>{part.original || 'Nothing in your CV matches, so this is left out.'}</dd>
+        </div>
+        <div>
+          <dt>AI&apos;s version</dt>
+          <dd id={id}>
+            {markClaims(part.tailored, flags).map((piece, index) =>
+              piece.marked ? <mark key={index}>{piece.text}</mark> : piece.text,
+            )}
+          </dd>
+        </div>
+        <div className="reasons">
+          <dt>Why it&apos;s flagged</dt>
+          {flags.map((flag, index) => (
+            <dd key={index}>
+              “{flag.claim}”: {flag.reason}
+            </dd>
+          ))}
+        </div>
+      </dl>
+      <div className="choices">
+        {choices.map(([label, accept], index) => (
+          <button
+            key={label}
+            ref={index === 0 ? button : undefined}
+            type="button"
+            className={decision === accept ? undefined : 'secondary'}
+            aria-pressed={decision === accept}
+            aria-describedby={id}
+            onClick={() => choose(accept)}
+          >
+            {label}
+          </button>
         ))}
-      </ul>
-    </>
+      </div>
+    </div>
   )
 }
 
 function Requirements({ title, items }) {
   return (
-    <>
+    <div>
       <h3>{title}</h3>
       {items.length === 0 ? (
         <p>None listed.</p>
@@ -258,6 +463,6 @@ function Requirements({ title, items }) {
           ))}
         </ul>
       )}
-    </>
+    </div>
   )
 }

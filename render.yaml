@@ -4,6 +4,8 @@ services:
     name: curriculo-ai
     runtime: docker
     plan: free
+    # In the EU, for privacy. Render can't change this once the service exists.
+    region: frankfurt
     healthCheckPath: /api/health
     envVars:
       - key: AI_MODE

@@ -113,7 +113,8 @@ function PrivacyNotice({ aiMode }) {
     return (
       <p className="notice">
         When you submit, your CV and job advert are sent to OpenRouter and an AI provider. The demo only asks for
-        providers that don&apos;t train on your text or keep it.
+        providers that don&apos;t train on your text, but OpenRouter or the provider may keep some text to check for
+        abuse.
       </p>
     )
   }

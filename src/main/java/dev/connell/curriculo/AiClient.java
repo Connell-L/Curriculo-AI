@@ -11,4 +11,12 @@ public interface AiClient {
      * @throws ResponseStatusException with status 502 if the provider fails, or 503 if the budget is spent
      */
     String tailor(TailorRequest request);
+
+    /**
+     * The second call: returns the model's reply to the claim check, which should be a {@link CheckReply}
+     * as JSON.
+     *
+     * @throws ResponseStatusException as {@link #tailor} does
+     */
+    String check(CheckRequest request);
 }

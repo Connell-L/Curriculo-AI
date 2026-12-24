@@ -34,7 +34,7 @@ npm run dev
 
 Then open the address it prints, usually http://localhost:5173.
 
-To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`:
+To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `invalid-json`, `provider-error`, `budget-spent` or `check-failed`:
 
 ```bash
 AI_FAKE_SCENARIO=false-claim ./mvnw spring-boot:run
@@ -51,10 +51,11 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 | Setting | Default | What it does |
 |---|---|---|
 | `AI_MODEL` | `anthropic/claude-haiku-5.5` | The OpenRouter model ID |
+| `AI_CHECK_MODEL` | `anthropic/claude-haiku-5.5` | The model for the claim check |
 | `AI_MAX_OUTPUT_TOKENS` | `12000` | Output token cap for each call, thinking included |
 | `AI_TIMEOUT` | `90s` | Longest wait for each call |
 
-Each call logs the model, status, tokens, cost and time, never the CV or advert. A failed call or invalid reply is retried once, so one request makes two paid calls at most. The prompt is in [`src/main/resources/prompts`](src/main/resources/prompts).
+Each call logs the model, status, tokens, cost and time, never the CV or advert. Each request makes two calls: one tailors the CV and one checks it for exaggerated claims. A failed call or invalid reply is retried once, so one request makes four paid calls at most. If the check still fails, the CV is returned marked as only partly checked. The prompts are in [`src/main/resources/prompts`](src/main/resources/prompts).
 
 ## Record and replay
 

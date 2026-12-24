@@ -57,7 +57,26 @@ class FakeScenarioTest {
                     .andExpect(jsonPath("$.sections[0].entries[0].bullets[0].tailored")
                             .value("Helped maintain Java services, leading a team of 5"))
                     .andExpect(jsonPath("$.flags[0].partId").value("p1"))
-                    .andExpect(jsonPath("$.flags[0].claim").value("leading a team of 5"));
+                    .andExpect(jsonPath("$.flags[0].claim").value("leading a team of 5"))
+                    .andExpect(jsonPath("$.aiCheckCompleted").value(true));
+        }
+    }
+
+    @SpringBootTest(properties = "ai.fake.scenario=check-failed")
+    @AutoConfigureMockMvc
+    @Nested
+    class CheckFailed {
+
+        @Autowired
+        private MockMvc mvc;
+
+        @Test
+        void returnsTheCvMarkedAsNotFullyChecked() throws Exception {
+            tailor(mvc)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sections[0].entries[0].bullets[0].tailored")
+                            .value("Helped maintain Java services"))
+                    .andExpect(jsonPath("$.aiCheckCompleted").value(false));
         }
     }
 

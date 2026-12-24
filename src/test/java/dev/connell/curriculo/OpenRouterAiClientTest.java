@@ -9,6 +9,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -140,9 +141,29 @@ class OpenRouterAiClientTest {
         client("record", Duration.ofSeconds(5)).tailor(REQUEST);
         server.stop(0);
 
-        var replay = new ReplayAiClient(recordings(), "example/model");
+        var replay = new ReplayAiClient(recordings(), "example/model", "example/check-model");
 
         assertThat(replay.tailor(REQUEST)).isEqualTo("{\"reply\": 1}");
+    }
+
+    @Test
+    void checksWithItsOwnModelAndPromptAndCanBeReplayed() throws IOException {
+        var request = new CheckRequest("Sam Example",
+                List.of(new TailorResponse.Part("p1", "Sam Example", "Dr Sam Example")));
+        response = completion("{\"flags\": []}");
+
+        client("record", Duration.ofSeconds(5)).check(request);
+
+        var body = json.readTree(sentBody);
+        assertThat(body.path("model").asString()).isEqualTo("example/check-model");
+        assertThat(body.path("messages").path(0).path("content").asString())
+                .contains("claims that the original doesn't support")
+                .doesNotContain("Sam Example");
+        assertThat(json.readValue(body.path("messages").path(1).path("content").asString(), CheckRequest.class))
+                .isEqualTo(request);
+        server.stop(0);
+        var replay = new ReplayAiClient(recordings(), "example/model", "example/check-model");
+        assertThat(replay.check(request)).isEqualTo("{\"flags\": []}");
     }
 
     @Test
@@ -174,7 +195,7 @@ class OpenRouterAiClientTest {
 
     private OpenRouterAiClient client(String mode, Duration timeout) throws IOException {
         var url = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-        return new OpenRouterAiClient(json, url, "test-key", "example/model", 100, timeout, mode, recordings());
+        return new OpenRouterAiClient(json, url, "test-key", "example/model", "example/check-model", 100, timeout, mode, recordings());
     }
 
     private String completion(String content) {

@@ -1,6 +1,6 @@
 # Architecture and cost plan
 
-Status: proposal. Nothing described here has been built yet.
+Status: a plan, partly built. See the [build order](#build-order).
 
 ## Goals
 
@@ -208,6 +208,16 @@ Assumes 3,000 input and 3,500 output tokens to tailor, then 3,000 input and 1,00
 | Opus 5.6 | Opus 5.6 | $0.120 | $6.01 | $36.08 | $120.27 |
 
 Output is most of the cost, so short prompts matter less than keeping the response and the thinking short.
+
+#### Measured in step 2
+
+The token counts above are still estimates. The app logs them for each live call.
+
+| One tailoring call on Haiku 5.5, made-up CV | Result |
+|---|---|
+| Input tokens | Waiting for Louise |
+| Output tokens, thinking included | Waiting for Louise |
+| Cost and time | Waiting for Louise |
 
 ### Cost of one harness run
 

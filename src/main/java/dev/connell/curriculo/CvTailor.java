@@ -18,12 +18,26 @@ public class CvTailor {
         this.json = json;
     }
 
+    /** A failed call or an invalid reply is retried once. A spent budget isn't, as it would fail again. */
     public TailorResponse tailor(TailorRequest request) {
+        try {
+            return attempt(request);
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode() != HttpStatus.BAD_GATEWAY) {
+                throw e;
+            }
+            return attempt(request);
+        }
+    }
+
+    private TailorResponse attempt(TailorRequest request) {
         String reply = ai.tailor(request);
         try {
             var response = json.readValue(reply, TailorResponse.class);
             if (response != null) {
-                return ClaimChecker.check(request.cv(), response);
+                // There is no AI check yet, whatever the reply claims.
+                return ClaimChecker.check(request.cv(), new TailorResponse(response.sections(),
+                        response.matched(), response.gaps(), response.flags(), false));
             }
         } catch (JacksonException e) {
             // Dropped, not logged: its message can quote the reply, which contains the CV.

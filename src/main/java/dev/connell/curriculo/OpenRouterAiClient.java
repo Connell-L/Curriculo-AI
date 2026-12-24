@@ -1,0 +1,160 @@
+package dev.connell.curriculo;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Calls OpenRouter's chat completions API, which costs money. It logs tokens, time and cost only:
+ * never the request or the reply, which contain the CV.
+ */
+@Component
+@ConditionalOnProperty(name = "ai.mode", havingValue = "live")
+class OpenRouterAiClient implements AiClient {
+
+    static final String PROMPT = "prompts/tailor-v1.txt";
+
+    private static final Logger log = LoggerFactory.getLogger(OpenRouterAiClient.class);
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final JsonMapper json;
+    private final URI url;
+    private final String apiKey;
+    private final String model;
+    private final int maxOutputTokens;
+    private final Duration timeout;
+    private final String prompt;
+
+    OpenRouterAiClient(JsonMapper json,
+            @Value("${openrouter.url}") URI url,
+            @Value("${openrouter.api.key:}") String apiKey,
+            @Value("${ai.model}") String model,
+            @Value("${ai.max-output-tokens}") int maxOutputTokens,
+            @Value("${ai.timeout}") Duration timeout) throws IOException {
+        if (apiKey.isBlank()) {
+            throw new IllegalStateException("AI_MODE=live needs the OPENROUTER_API_KEY environment variable");
+        }
+        this.json = json;
+        this.url = url;
+        this.apiKey = apiKey.strip();
+        this.model = model;
+        this.maxOutputTokens = maxOutputTokens;
+        this.timeout = timeout;
+        this.prompt = new ClassPathResource(PROMPT).getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Override
+    public String tailor(TailorRequest request) {
+        long start = System.nanoTime();
+        var response = send(body(request), start);
+        var body = parse(response.body());
+        var usage = body.path("usage");
+        // "?" means the response didn't say.
+        log.info("AI call: model={} status={} input_tokens={} output_tokens={} cost_usd={} time_ms={}",
+                model, response.statusCode(), number(usage.path("prompt_tokens")),
+                number(usage.path("completion_tokens")), number(usage.path("cost")), millisSince(start));
+
+        if (response.statusCode() != 200) {
+            throw error(response.statusCode(), body.path("error"));
+        }
+        var content = body.path("choices").path(0).path("message").path("content").asString("");
+        if (content.isBlank()) {
+            throw providerError();
+        }
+        return withoutCodeFence(content);
+    }
+
+    /** The CV and advert go in as JSON strings, so their text can't pass for part of the prompt. */
+    private String body(TailorRequest request) {
+        return json.writeValueAsString(Map.of(
+                "model", model,
+                "messages", List.of(
+                        Map.of("role", "system", "content", prompt),
+                        Map.of("role", "user", "content", json.writeValueAsString(request))),
+                "max_completion_tokens", maxOutputTokens,
+                "reasoning", Map.of("effort", "low"),
+                // Only providers that don't train on or keep the data.
+                "provider", Map.of("data_collection", "deny", "zdr", true)));
+    }
+
+    private HttpResponse<String> send(String body, long start) {
+        var request = HttpRequest.newBuilder(url)
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        // HttpRequest's own timeout stops at the response headers, so this one covers the body too.
+        var response = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+        try {
+            return response.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | ExecutionException e) {
+            response.cancel(true);
+            var failure = e instanceof ExecutionException ? e.getCause() : e;
+            log.warn("AI call failed: model={} error={} time_ms={}",
+                    model, failure.getClass().getSimpleName(), millisSince(start));
+            throw providerError();
+        } catch (InterruptedException e) {
+            response.cancel(true);
+            Thread.currentThread().interrupt();
+            throw providerError();
+        }
+    }
+
+    private JsonNode parse(String body) {
+        try {
+            return json.readTree(body);
+        } catch (JacksonException e) {
+            // Not logged: the message can quote the reply.
+            return json.missingNode();
+        }
+    }
+
+    /** 402 is out of credit. 403 is a spent budget, but can mean other things too. */
+    private static ResponseStatusException error(int status, JsonNode error) {
+        var message = error.path("message").asString("").toLowerCase();
+        if (status == 402 || status == 403 && (message.contains("limit") || message.contains("budget"))) {
+            return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI budget is used up");
+        }
+        return providerError();
+    }
+
+    private static ResponseStatusException providerError() {
+        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
+    }
+
+    /** Models sometimes wrap JSON in a Markdown code block, despite being asked not to. */
+    private static String withoutCodeFence(String content) {
+        return content.strip().replaceAll("^```(?:json)?\\s*|\\s*```$", "");
+    }
+
+    private static String number(JsonNode node) {
+        return node.isNumber() ? node.decimalValue().toPlainString() : "?";
+    }
+
+    private static long millisSince(long start) {
+        return Duration.ofNanos(System.nanoTime() - start).toMillis();
+    }
+}

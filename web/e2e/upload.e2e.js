@@ -40,8 +40,9 @@ for (const [extension, message, expected] of [
 
     await expect(page.getByText(message)).toBeVisible()
     expect(await lines(box)).toEqual(expected)
-    // Only the page's own files are fetched: the code that reads the file, and fonts.
-    const asset = /^GET http:\/\/localhost:\d+\/assets\/[\w.-]+\.(m?js|woff2)$/
+    // Only the page's own files are fetched: the code that reads the file, and fonts. A blob: address is
+    // the page's own memory, which is where PDF.js's worker is started from.
+    const asset = /^GET (http:\/\/localhost:\d+\/assets\/[\w.-]+\.(m?js|woff2)|blob:http:\/\/localhost:\d+\/[\w-]+)$/
     expect(requests.filter((request) => !asset.test(request))).toEqual([])
 
     await submit(page, `${await box.inputValue()}\nAdded by hand`)

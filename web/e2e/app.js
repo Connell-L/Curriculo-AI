@@ -133,14 +133,27 @@ export const test = base.extend({
   open: async ({ page, servers }, use) => {
     const errors = []
     page.on('pageerror', (error) => errors.push(error))
+    const violations = policyViolations(page)
     await use(async (settings = {}) => {
       const backend = await servers.backend(settings)
       const { url } = await servers.page({ backendUrl: backend.url })
       await page.goto(url)
     })
     expect(errors, 'no script fails on the page').toEqual([])
+    expect(violations, 'the content security policy blocks nothing').toEqual([])
   },
 })
+
+/** Collects what the content security policy blocks. The browser reports each one in the console. */
+export function policyViolations(page) {
+  const violations = []
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text())
+    }
+  })
+  return violations
+}
 
 export async function submit(page, cv, advert = 'Java developer') {
   await page.getByLabel('Your CV').fill(cv)

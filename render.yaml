@@ -7,6 +7,8 @@ services:
     # In the EU, for privacy. Render can't change this once the service exists.
     region: frankfurt
     healthCheckPath: /api/health
+    # Deploy a commit on the branch only once its CI checks pass. With no checks at all, nothing is deployed.
+    autoDeployTrigger: checksPass
     envVars:
       - key: AI_MODE
         value: fake

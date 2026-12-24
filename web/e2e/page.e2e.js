@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { button, cvPreview, expect, NAME, resultHeading, runRows, submit, test } from './app.js'
+import { button, cvPreview, expect, NAME, policyViolations, resultHeading, runRows, submit, test } from './app.js'
 
 const HTML = '<img src="x" onerror="window.attacked = true"><script>window.attacked = true</script><b>bold</b>'
 
@@ -63,8 +63,11 @@ test('a build for another origin works from the allowed address only, and never 
   })
   const allowed = await servers.page({ outDir, port })
   const other = await servers.page({ outDir })
+  const violations = policyViolations(page)
 
   await page.goto(allowed.url)
+  // The backend's address is in the policy, without the path or the slash it was given with.
+  expect(await policy(page)).toContain(`; connect-src 'self' ${backend.url};`)
   await expect(page.getByText('no AI is connected')).toBeVisible()
   const response = page.waitForResponse('**/api/tailor')
   await submit(page, NAME)
@@ -86,7 +89,11 @@ test('a build for another origin works from the allowed address only, and never 
   await page.goto(other.url)
   await submit(page, NAME)
   await expect(page.getByRole('alert')).toContainText("Couldn't reach the server")
+  // The refusal is the backend's: the policy allows both pages to ask.
+  expect(violations).toEqual([])
 })
+
+const policy = (page) => page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true })

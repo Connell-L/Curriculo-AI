@@ -117,8 +117,8 @@ A real run costs money and needs `--confirm`; see [running it](docs/architecture
 
 ## Deployment
 
-- **Backend:** Render, from [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile), in fake mode.
-- **Page:** GitHub Pages, from the **Deploy page** workflow, which is run by hand. It needs the repository variable `VITE_API_URL`: the backend's address.
+- **Backend:** Render, from [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile), in fake mode. It is set to deploy a commit only once its [CI checks pass](https://render.com/docs/deploys), which hasn't been tried on a real deployment. A service not created from the file needs *After CI Checks Pass* choosing in Render's dashboard.
+- **Page:** GitHub Pages, from the **Deploy page** workflow, which is run by hand. It needs the repository variable `VITE_API_URL`: the backend's address. The build writes that address into the page's [content security policy](docs/architecture.md#privacy-and-security), so run the workflow again if it changes.
 
 Browsers may call the backend from one other origin only, set by `ALLOWED_ORIGIN` (default `https://connell-l.github.io`). `npm run dev` needs no setting.
 
@@ -136,7 +136,7 @@ npx playwright install chromium   # once
 npm run test:browser
 ```
 
-GitHub Actions runs the same commands on every pull request.
+GitHub Actions runs the same commands on every pull request. [Dependabot](.github/dependabot.yml) checks for dependency updates each week.
 
 On Windows, use `mvnw.cmd` in place of `./mvnw`.
 

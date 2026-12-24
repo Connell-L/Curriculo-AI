@@ -385,6 +385,13 @@ Unconfirmed:
 - Keep keys in environment variables, never in the repository.
 - Accept browser requests only from the site's own address.
 - Show results as plain text, never as raw HTML.
+- Let the built page connect only to its own address and the backend's, with a content security policy. See below.
+
+The policy is a `<meta>` tag, as GitHub Pages can't set headers. [`vite.config.js`](../web/vite.config.js) adds it at build time, taking the backend's address from `VITE_API_URL`. It allows no inline or evaluated scripts and styles. The development server has no policy, because Vite's hot reload needs inline ones.
+
+A worker loaded from its own file doesn't take a `<meta>` policy, so [PDF.js's worker](../web/src/readPdf.js) is started from a `blob:` URL, and no other kind of worker is allowed. Browser tests check both the page and the worker in Chromium; other browsers are untested.
+
+The policy limits what a bad dependency could do, but isn't a complete barrier. It doesn't stop a script from sending the whole browser to another address, or from connecting with WebRTC. It can't stop other sites putting the page in a frame either, as that rule doesn't work in a `<meta>` tag.
 
 ## Build order
 

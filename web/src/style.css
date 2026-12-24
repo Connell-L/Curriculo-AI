@@ -182,6 +182,18 @@ label {
   margin: 0;
 }
 
+.field:has(.dragging) textarea {
+  outline: 3px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+/* Phones can't drag files. */
+@media not (any-pointer: fine) {
+  .drop-hint {
+    display: none;
+  }
+}
+
 .file-message {
   margin-top: 0.5rem;
   font-size: 0.875rem;

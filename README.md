@@ -2,11 +2,19 @@
 
 Curriculo-AI tailors your CV to a job advert using AI.
 
-**[Try the demo](https://connell-l.github.io/Curriculo-AI/).** It currently runs in fake mode: no AI is called and your CV comes back unchanged. With AI connected, it flags claims that your original CV doesn't support. It won't catch them all, so read the result before you use it.
+**The demo isn't live yet.** It will be at https://connell-l.github.io/Curriculo-AI/, first in fake mode, where no AI is called and your CV comes back unchanged. Until then, you can [run it](#run-it) yourself.
+
+It flags claims that your original CV doesn't support. It won't catch them all, so read the result before you use it.
+
+![The form, with a box for the CV, a button to fill it in from a Word or PDF file, and a box for the job advert](docs/images/form.png)
+
+![The result. A claim, "Led the development", is flagged beside the original wording, "Helped maintain", with a choice of which to use](docs/images/result.png)
+
+The CV, the advert and the AI's reply in these screenshots are made up.
 
 ## Status
 
-Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live and record modes call OpenRouter, but haven't had a real run yet, so there are no saved responses to replay.
+Early development. So far there is a React page, which can read Word and PDF files, and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live and record modes call OpenRouter, but haven't had a real run yet, so there are no saved responses to replay.
 
 ## Run it
 
@@ -154,7 +162,7 @@ Do these in order. The demo stays in fake mode until step 8.
 8. Change `AI_MODE` to `live` in [`render.yaml`](render.yaml), merge it, and check Render shows `live` (if the service wasn't created from the file, change it in the dashboard).
 9. Run **Deploy page** from the repository's Actions tab, if you haven't since step 5. It needs GitHub Pages set to deploy from Actions, and the `VITE_API_URL` variable (see [deployment](#deployment)).
 10. Open the demo, check the notice says your text goes to OpenRouter, and tailor one made-up CV. Check its cost in OpenRouter's [activity](https://openrouter.ai/activity), and that the Render log line shows a number for `cost_usd`, not `?`. If it shows `?`, the app's $0.25 cap isn't working.
-11. In this README, change the line under **Try the demo** to say it now uses AI.
+11. At the top of this README, link to the demo and say that it uses AI.
 
 To switch back, set `AI_MODE` to `fake` again, or disable the key in OpenRouter.
 

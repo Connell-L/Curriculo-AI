@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { tailorCv, wakeBackend } from './api.js'
 import { markClaims } from './markClaims.js'
+import PrintedCv from './PrintedCv.jsx'
 import { toPlainText } from './plainText.js'
 import sample from './sample.json'
 
@@ -210,24 +212,38 @@ function Result({ title, result, onStartAgain, isSample = false }) {
   const heading = useFocusOnMount(!isSample)
   // The IDs of the flagged parts where the user chose the AI's version, or chose to keep their own.
   const [decisions, setDecisions] = useState({})
-  const [copyMessage, setCopyMessage] = useState('')
+  const [message, setMessage] = useState('')
+  const [printed, setPrinted] = useState(false)
+  const accepted = new Set(Object.keys(decisions).filter((partId) => decisions[partId]))
   const flaggedIds = new Set(result.flags.map((flag) => flag.partId))
   const left = [...flaggedIds].filter((partId) => decisions[partId] === undefined).length
   const Heading = isSample ? 'h2' : 'h1'
 
   function decide(partId, accept) {
     setDecisions({ ...decisions, [partId]: accept })
-    setCopyMessage('')
+    setMessage('')
   }
 
   async function copy() {
-    const accepted = new Set(Object.keys(decisions).filter((partId) => decisions[partId]))
     try {
       await navigator.clipboard.writeText(toPlainText(result, accepted))
-      setCopyMessage('Copied')
+      setMessage('Copied')
     } catch {
-      setCopyMessage("Couldn't copy. Select the text and copy it yourself.")
+      setMessage("Couldn't copy. Select the text and copy it yourself.")
     }
+  }
+
+  function savePdf() {
+    // The printed CV must be on the page before the print window opens.
+    flushSync(() => {
+      setPrinted(true)
+      setMessage('In the print window, choose to save as a PDF.')
+    })
+    // Browsers suggest the page's title as the file name.
+    const { title } = document
+    document.title = isSample ? 'Sample CV' : 'Tailored CV'
+    window.addEventListener('afterprint', () => (document.title = title), { once: true })
+    window.print()
   }
 
   function renderPart(part) {
@@ -246,6 +262,7 @@ function Result({ title, result, onStartAgain, isSample = false }) {
 
   return (
     <section className="result" aria-labelledby={id}>
+      {printed && <PrintedCv result={result} accepted={accepted} />}
       <div className="result-heading">
         <div>
           <Heading id={id} ref={heading} tabIndex={-1}>
@@ -260,12 +277,15 @@ function Result({ title, result, onStartAgain, isSample = false }) {
                 Tailor another CV
               </button>
             )}
-            <button type="button" className={isSample ? 'secondary' : undefined} onClick={copy}>
+            <button type="button" className="secondary" onClick={copy}>
               Copy as plain text
+            </button>
+            <button type="button" className={isSample ? 'secondary' : undefined} onClick={savePdf}>
+              Save as PDF
             </button>
           </div>
           <p className="copied" role="status">
-            {copyMessage}
+            {message}
           </p>
         </div>
       </div>

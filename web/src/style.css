@@ -459,3 +459,83 @@ main > div > .result {
   margin: 0;
   padding-left: 1.25rem;
 }
+
+/* Print and PDF: once PrintedCv is on the page, only the CV is printed. */
+
+.printed {
+  display: none;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    background: none;
+  }
+
+  body:has(.printed) > :not(.printed) {
+    display: none;
+  }
+
+  .printed {
+    display: block;
+    /* Repeats the padding on every page. With no page margin, browsers have nowhere to add the date and address. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 18mm;
+    background: #fff;
+    color: #000;
+    font: 10.5pt/1.45 var(--serif);
+    overflow-wrap: anywhere;
+  }
+
+  .printed section + section {
+    margin-top: 6mm;
+  }
+
+  .printed h2 {
+    margin-bottom: 2.5mm;
+    padding-bottom: 0.5mm;
+    border-bottom: 0.75pt solid #000;
+    font-size: 12.5pt;
+  }
+
+  .printed .entry + .entry {
+    margin-top: 4mm;
+  }
+
+  .printed .entry-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 3mm;
+  }
+
+  .printed .title {
+    font-weight: 600;
+  }
+
+  .printed .dates {
+    margin-left: auto;
+  }
+
+  .printed ul {
+    margin: 1mm 0 0;
+    padding-left: 5mm;
+  }
+
+  .printed ul.block {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .printed :is(h2, .entry-heading) {
+    break-after: avoid;
+  }
+
+  .printed :is(li, .entry-heading) {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  margin: 0;
+}

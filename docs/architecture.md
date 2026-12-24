@@ -395,6 +395,8 @@ Unconfirmed:
 | 4. Limits and privacy notice, then switch to `live` | Public demo with real AI | Up to the $5 limit |
 | 5. PDF and Word upload, PDF export | Easier to use | No extra AI calls |
 
+PDF export is built: the page has a print layout, and the browser saves it as a PDF. This keeps the text selectable, works for any alphabet and needs no library or server work.
+
 Until step 4, the public page says that its results are samples.
 
 ## To confirm

@@ -116,7 +116,7 @@ A 400 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc945
 | 400 | Input missing or too long |
 | 429 | This visitor's daily limit is reached |
 | 502 | The tailoring call failed or returned invalid output |
-| 503 | The daily or monthly budget is used up; the page offers the saved sample instead |
+| 503 | The daily or monthly budget is used up; the page offers the saved sample instead. See [limits and errors](#key-limits-and-errors) for what OpenRouter returns |
 
 `GET /api/health` lets the page show when the backend is waking up.
 
@@ -157,7 +157,7 @@ In dev, the app will also:
 
 Saved responses are keyed by model, prompt version and input. Only made-up CVs may be recorded, because the files are committed to a public repository.
 
-`record` and `live` can use OpenRouter's free models. They have request limits and may log prompts, so use made-up CVs only.
+`record` and `live` can use OpenRouter's [free models](#free-models). They have request limits and may log prompts, so use made-up CVs only.
 
 ## Test harness
 
@@ -194,7 +194,7 @@ Prices are in US dollars, checked in December 2026. Token counts are estimates u
 | Claude Sonnet 5.6 | $2.00 | $10.00 |
 | Claude Opus 5.6 | $4.00 | $20.00 |
 
-These are Anthropic's own prices. OpenRouter is reported to pass on provider prices unchanged and add 5.5% when buying credits by card, with a $0.80 minimum. Confirm both on [its pricing page](https://openrouter.ai/pricing), along with prices for other providers' models.
+These are Anthropic's own prices. OpenRouter is reported to pass on provider prices unchanged and add 5.5% when buying credits by card, with a $0.80 minimum and a $5 minimum purchase. **Unconfirmed, waiting for Louise:** check the [FAQ](https://openrouter.ai/docs/faq), [terms](https://openrouter.ai/terms) and [pricing page](https://openrouter.ai/pricing), along with prices for other providers' models. OpenRouter's [SDK](#openrouter-details) confirms only that a platform fee is added on top of the credits bought, not its size.
 
 ### Cost per CV
 
@@ -259,14 +259,14 @@ If the free tier isn't good enough:
 | Same, plus 10 Haiku harness runs | About $2.05 |
 | Suggested hard limit for the public site | $5 |
 
-Buying $5 of credit costs about $5.80 because of the minimum fee. For the demo alone, that would last for months; harness runs use it up faster.
+If the reported fee is right, buying $5 of credit costs about $5.80 because of the minimum fee. For the demo alone, that would last for months; harness runs use it up faster.
 
 ### Cost controls
 
 In order of importance:
 
 1. Set a $5 monthly limit on the production OpenRouter key. This is the real safety net, because it holds even if the app has a bug.
-2. Cap spending at about $0.25 a day, or roughly 80 CVs on Haiku. If someone abuses the demo, it's back the next day instead of the next month. Set this on the key if OpenRouter allows it; a cap in the app is weaker, because its counter resets when the backend sleeps.
+2. Cap spending at about $0.25 a day, or roughly 80 CVs on Haiku. If someone abuses the demo, it's back the next day instead of the next month. The key's own limit is already used for the month, so set this as a daily [guardrail](https://openrouter.ai/docs/guides/features/guardrails) budget on the same key. A cap in the app is weaker, because its counter resets when the backend sleeps.
 3. Use a separate dev key with its own, smaller limit.
 4. Keep automatic top-up switched off.
 5. Cap output tokens on every call, and set thinking effort to low where the model allows it.
@@ -275,11 +275,55 @@ In order of importance:
 
 Prompt caching isn't planned: the shared part of the prompt is short, so there is little to save.
 
+## OpenRouter details
+
+Checked on 24 December 2026. OpenRouter's website couldn't be opened, so "confirmed" below means stated in the type definitions of its official SDK, [`@openrouter/sdk` 1.5.286](https://www.npmjs.com/package/@openrouter/sdk/v/1.5.286) (file names are under `esm/models/`). Everything marked unconfirmed is waiting for Louise to read the linked page. Fees are covered under [prices](#prices-per-million-tokens).
+
+### Key limits and errors
+
+Confirmed:
+
+- A key has one spending limit, which resets `daily`, `weekly`, `monthly` or never, at midnight UTC (`operations/createkeys.d.ts`). It can't have both a daily and a monthly limit of its own.
+- Other budgets can apply to the same key, including a guardrail assigned to it, each with its own daily, weekly or monthly reset (`keybudget.d.ts`).
+- A spent budget, including the key's own limit, rejects requests with **403** until it resets (`keybudget.d.ts`).
+- **402** means not enough credits or quota, and **429** means a rate limit (`errors/`).
+
+Unconfirmed:
+
+- That a personal account can use guardrails for the daily cap. See [guardrails](https://openrouter.ai/docs/guides/features/guardrails).
+- Web search results suggest a spent key limit can also return 402, and that `error.metadata.limit_source` says which limit was hit. A 403 can also mean other things. See [limits](https://openrouter.ai/docs/api_reference/limits) and [errors](https://openrouter.ai/docs/api_reference/errors-and-debugging).
+
+So the app should treat 402, and 403 for a spent budget, as its 503.
+
+### Privacy settings
+
+Confirmed (`providerpreferences.d.ts`):
+
+- `"provider": { "data_collection": "deny" }` uses only providers that don't collect user data. The default is `allow`.
+- `"provider": { "zdr": true }` uses only Zero Data Retention endpoints, which don't retain prompts.
+- With `data_collection: deny`, a request fails if no provider qualifies.
+
+Live requests should send both.
+
+Unconfirmed: **which models this rules out.** Anthropic is reported to require 30-day retention for some models, including Opus 5.6, which `zdr` would then exclude. Check Haiku 5.5, Sonnet 5.6 and Opus 5.6 against the [current ZDR endpoint list](https://openrouter.ai/api/v1/endpoints/zdr), and see [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+### Free models
+
+Confirmed:
+
+- `:free` models have a daily request quota per account, which depends on the total credits bought and resets at midnight UTC (`freemodeldailyrequests.d.ts`).
+- There are settings for whether free-model providers may train on or publish prompts (`updateguardrailrequest.d.ts`).
+
+Unconfirmed:
+
+- The numbers: reported as 20 requests a minute and 50 a day, or 1,000 a day after buying $10 of credit. See the [FAQ](https://openrouter.ai/docs/faq).
+- What free providers log. Assume prompts may be logged or published, and send made-up CVs only. OpenRouter itself is reported not to store prompts unless you opt in. See [logging](https://openrouter.ai/docs/guides/privacy/provider-logging).
+
 ## Privacy and security
 
 - Don't store or log CVs or adverts.
 - Tell users, before they submit, that their text goes to OpenRouter and an AI provider.
-- Limit live requests to providers that don't train on or keep the data, using OpenRouter's provider settings. This can rule out some models: Opus 5.6 normally requires 30-day retention.
+- Limit live requests to providers that don't train on or keep the data, using OpenRouter's [provider settings](#privacy-settings). This can rule out some models.
 - Keep keys in environment variables, never in the repository.
 - Accept browser requests only from the site's own address.
 - Show results as plain text, never as raw HTML.
@@ -298,7 +342,6 @@ Until step 4, the public page says that its results are samples.
 
 ## To confirm
 
-- Whether an OpenRouter key can have a daily limit as well as a monthly one
-- OpenRouter's fees, privacy settings and free-model limits, against its own documentation
+- The points marked unconfirmed under [OpenRouter details](#openrouter-details), and its fees
 - Real token counts per CV, after step 2
 - During step 1: Render's free tier terms, how long the backend takes to wake, and whether 512 MB is enough for the app

@@ -4,7 +4,31 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 ## Status
 
-Early development. There is no code in this repository yet, so there is nothing to install or run. Setup and usage instructions will be added here once there is.
+Early development. So far there is a Spring Boot backend with a health check; CV tailoring is not built yet.
+
+## Run it
+
+You need Java 21. No API key is needed.
+
+```bash
+./mvnw spring-boot:run
+```
+
+Then, in another terminal:
+
+```bash
+curl http://localhost:8080/api/health   # {"status":"ok"}
+```
+
+## Test it
+
+```bash
+./mvnw verify
+```
+
+GitHub Actions runs the same command on every pull request.
+
+On Windows, use `mvnw.cmd` in place of `./mvnw`.
 
 ## The idea
 

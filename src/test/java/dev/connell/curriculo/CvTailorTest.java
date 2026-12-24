@@ -39,8 +39,20 @@ class CvTailorTest {
             """,
             // A flag for a part that isn't there.
             """
-            {"sections": [], "matched": [], "gaps": [],
-             "flags": [{"partId": "p1", "claim": "Led", "reason": "Not in the CV"}], "aiCheckCompleted": false}
+            {"sections": [{"heading": "CV", "entries": [{"bullets": [
+              {"id": "p1", "original": "Sam", "tailored": "Sam"}]}]}], "matched": [], "gaps": [],
+             "flags": [{"partId": "p9", "claim": "Led", "reason": "Not in the CV"}], "aiCheckCompleted": false}
+            """,
+            // No parts at all.
+            "{\"sections\": [], \"matched\": [], \"gaps\": [], \"flags\": [], \"aiCheckCompleted\": false}",
+            """
+            {"sections": [{"heading": "Experience", "entries": []}],
+             "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false}
+            """,
+            """
+            {"sections": [{"heading": "Experience", "entries": [
+              {"employer": null, "dates": null, "qualification": null, "bullets": []}]}],
+             "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false}
             """
     })
     void rejectsAReplyThatIsNotACompleteCv(String reply) {
@@ -51,8 +63,11 @@ class CvTailorTest {
                         e -> assertThat(e.reason()).isEqualTo(AiException.Reason.INVALID_REPLY));
     }
 
-    private static final String VALID =
-            "{\"sections\": [], \"matched\": [], \"gaps\": [], \"flags\": [], \"aiCheckCompleted\": true}";
+    private static final String VALID = """
+            {"sections": [{"heading": "CV", "entries": [{"bullets": [
+              {"id": "p1", "original": "Sam Example", "tailored": "Sam Example"}]}]}],
+             "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": true}
+            """;
 
     @Test
     void retriesAnInvalidReplyOnceAndDoesNotTrustItsAiCheckClaim() {
@@ -170,6 +185,44 @@ class CvTailorTest {
 
         assertThat(cvTailor.tailor(CV).aiCheckCompleted()).isFalse();
         assertThat(calls).hasValue(4);
+    }
+
+    @Test
+    void retriesAReplyWithNoPartsOnce() {
+        var empty = "{\"sections\": [], \"matched\": [], \"gaps\": [], \"flags\": [], \"aiCheckCompleted\": false}";
+        var replies = new ArrayDeque<>(List.of(empty, VALID));
+        var cvTailor = tailor(client(request -> replies.remove()));
+
+        var response = cvTailor.tailor(new TailorRequest("Sam Example", "Java developer"));
+
+        assertThat(replies).isEmpty();
+        assertThat(response.sections()).isNotEmpty();
+    }
+
+    // Whatever the AI puts in leftOut, even something that isn't a list, the server works it out itself.
+    @ParameterizedTest
+    @ValueSource(strings = {"[\"Made up by the AI\"]", "\"nothing\"", "[null]", "null"})
+    void listsWhatNoPartUsesAndNeverReadsTheListFromTheAi(String fromAi) {
+        var reply = REWORDED.replace("\"gaps\": []", "\"gaps\": [], \"leftOut\": " + fromAi)
+                // Made-up wording is blanked by the code check, so it doesn't use the line.
+                .replace("\"original\": \"Sam Example\"", "\"original\": \"Dr Sam Example\"");
+        var cvTailor = tailor(client(request -> reply));
+
+        var response = cvTailor.tailor(new TailorRequest(
+                "Sam Example\nHelped maintain Java services\nBSc Computer Science", "Java developer"));
+
+        assertThat(response.leftOut()).containsExactly("Sam Example", "BSc Computer Science");
+        assertThat(response.aiCheckCompleted()).isTrue();
+    }
+
+    @Test
+    void listsWhatIsLeftOutWhenTheAiCheckFails() {
+        var cvTailor = tailor(client(request -> REWORDED, request -> "not JSON"));
+
+        var response = cvTailor.tailor(new TailorRequest(CV.cv() + "\nBSc Computer Science", "Java developer"));
+
+        assertThat(response.aiCheckCompleted()).isFalse();
+        assertThat(response.leftOut()).containsExactly("BSc Computer Science");
     }
 
     private static final Duration LIMIT = Duration.ofSeconds(110);

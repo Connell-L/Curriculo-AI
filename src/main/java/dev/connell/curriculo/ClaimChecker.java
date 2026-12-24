@@ -171,7 +171,8 @@ final class ClaimChecker {
         for (char c : claim.toCharArray()) {
             pattern.append(switch (c) {
                 case ' ' -> "[\\s\\u00a0]+";
-                case '\'' -> "['’]";
+                case '\'' -> "['‘’]";
+                case '"' -> "[\"“”]";
                 default -> Pattern.quote(String.valueOf(c));
             });
             if (Character.isDigit(c)) {
@@ -203,7 +204,10 @@ final class ClaimChecker {
 
     private static String simplify(String text) {
         return text.toLowerCase(Locale.ROOT)
+                .replace('‘', '\'')
                 .replace('’', '\'')
+                .replace('“', '"')
+                .replace('”', '"')
                 .replaceAll("[\\s\\u00a0]+", " ")
                 .strip();
     }

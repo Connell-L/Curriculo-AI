@@ -180,6 +180,34 @@ test('copies the result as plain text', async () => {
   expect(screen.getByText('Copied')).toBeTruthy()
 })
 
+test('lists what was left out, as text, but never copies or prints it', async () => {
+  const copy = stubClipboard()
+  vi.stubGlobal('print', vi.fn())
+  const leftOut = ['BSc Computer Science', 'Wrote <i>reports</i>']
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, { ...reply, leftOut })))
+  await submit()
+
+  const panel = screen.getByRole('region', { name: 'Left out of this version' })
+  expect([...panel.querySelectorAll('li')].map((li) => li.textContent)).toEqual(leftOut)
+  expect(panel.querySelector('i')).toBeNull()
+  expect(await copy()).toBe(expectedText)
+  fireEvent.click(button('Save as PDF'))
+  const printed = document.querySelector('.printed').textContent
+  expect(printed).not.toContain('BSc')
+  expect(printed).not.toContain('Left out')
+})
+
+test.each([
+  ['nothing was left out', { ...reply, leftOut: [] }],
+  ['an older backend says nothing', reply],
+])('shows no left-out list if %s', async (_, body) => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, body)))
+  await submit()
+
+  expect(screen.getByRole('heading', { name: 'Your tailored CV' })).toBeTruthy()
+  expect(screen.queryByText('Left out of this version')).toBeNull()
+})
+
 test('shows progress during a slow run', async () => {
   vi.useFakeTimers()
   let finish

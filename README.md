@@ -4,7 +4,7 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 **The demo isn't live yet.** It will be at https://connell-l.github.io/Curriculo-AI/, first in fake mode, where no AI is called and your CV comes back unchanged. Until then, you can [run it](#run-it) yourself.
 
-It flags claims that your original CV doesn't support. It won't catch them all, so read the result before you use it.
+It flags claims that your original CV doesn't support. It won't catch them all, so read the result before you use it. It also lists the lines of your CV that it [left out](docs/architecture.md#what-counts-as-used).
 
 ![The form, with a box for the CV, a button to fill it in from a Word or PDF file, and a box for the job advert](docs/images/form.png)
 

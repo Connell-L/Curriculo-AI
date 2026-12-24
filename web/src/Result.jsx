@@ -137,7 +137,12 @@ export default function Result({ title, result, onStartAgain, isSample = false }
           <h2>How your CV fits the advert</h2>
           <div className="fit">
             <Requirements title="Matched requirements" items={result.matched} />
-            <Requirements title="Gaps" items={result.gaps} />
+            {/* The server also lists here a requirement it couldn't confirm, so these mayn't all be missing. */}
+            <Requirements
+              title="Gaps or not confirmed"
+              note="Your CV may still show some of these. We list any we couldn't confirm."
+              items={result.gaps}
+            />
           </div>
         </section>
       )}
@@ -286,10 +291,11 @@ function FlaggedPart({ part, flags, decision, onDecide }) {
   )
 }
 
-function Requirements({ title, items }) {
+function Requirements({ title, note, items }) {
   return (
     <div>
       <h3>{title}</h3>
+      {note && items.length > 0 && <p>{note}</p>}
       {items.length === 0 ? (
         <p>None listed.</p>
       ) : (

@@ -84,6 +84,8 @@ test('replay mode shows the saved reply, and fails if there is none', async ({ p
   await expect(page.getByRole('listitem').filter({ hasText: /^Kubernetes$/ })).toBeVisible()
   // The saved reply matches Java to the flagged line, so it isn't shown as matched.
   await expect(page.locator('.fit li')).toHaveText(['Kubernetes', 'Java'])
+  await expect(page.getByRole('heading', { name: 'Gaps or not confirmed' })).toBeVisible()
+  await expect(page.locator('.fit')).toContainText('Your CV may still show some of these.')
   await expect(runRows(page)).toContainText(['tailor-v2example/model', 'check-v2example/check-model'])
 
   await button(page, 'Tailor another CV').click()

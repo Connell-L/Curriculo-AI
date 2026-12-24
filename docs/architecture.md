@@ -90,7 +90,7 @@ This checks where the words come from, not whether they fit what is under them. 
 
 The tailoring reply names, for each matched requirement, the one part that supports it. The requirement is shown as matched only if that part exists, has its original wording, has something to show and has no flag from either check. A part with no matching original or moved from another job has no original, and a flagged part may never be accepted. A flagged part doesn't count even if its original alone would meet the requirement, as code can't tell.
 
-Otherwise the requirement is listed under "Gaps", so that it isn't silently lost, and the rest of the reply is kept. So a gap can be something the CV does meet but the app couldn't confirm, and it stays a gap if the user accepts the flagged change. Each requirement is listed once, ignoring case, spacing and punctuation. One that the reply lists as both matched and a gap is a gap.
+Otherwise the requirement is listed in `gaps`, which the page titles "Gaps or not confirmed", so that it isn't silently lost, and the rest of the reply is kept. So a gap can be something the CV does meet but the app couldn't confirm, and it stays a gap if the user accepts the flagged change. Each requirement is listed once, ignoring case, spacing and punctuation. One that the reply lists as both matched and a gap is a gap.
 
 **Code can't tell whether the part really meets the requirement.** A made-up "Kubernetes" match that names a real, unflagged part about something else is still shown as matched, and the AI check isn't asked about matches. If the AI check didn't run, only the code checks' flags count, and the page says the CV was only partly checked.
 

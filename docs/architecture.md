@@ -357,7 +357,7 @@ So the app should treat 402, and 403 for a spent budget, as its 503.
 Confirmed (`providerpreferences.d.ts`):
 
 - `"provider": { "data_collection": "deny" }` uses only providers that don't collect user data. The default is `allow`.
-- `"provider": { "zdr": true }` uses only Zero Data Retention endpoints, which don't retain prompts.
+- `"provider": { "zdr": true }` uses only Zero Data Retention endpoints, which don't retain prompts. OpenRouter's [documentation](https://openrouter.ai/docs/guides/privacy/provider-logging) adds that it can still use "Safety Retention" endpoints, which may keep text to prevent abuse, unless the account is set to ZDR only.
 - With `data_collection: deny`, a request fails if no provider qualifies.
 
 Live requests should send both.

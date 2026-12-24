@@ -1,6 +1,6 @@
 # Privacy requirements and options
 
-Researched on 24 December 2026. This assumes you run the site from the UK. It is a planning guide, not legal advice. Nothing here is built.
+Researched on 24 December 2026. This assumes you run the site from the UK. It is a planning guide, not legal advice. Only the two ticked items below are done.
 
 ## Recommendation
 
@@ -13,7 +13,7 @@ Expected cost: $0 for the technical work, plus [£52 a year](https://ico.org.uk/
 
 ## Fix this first
 
-In `live` mode the page says the demo "only asks for providers that don't train on your text or keep it". That isn't quite true with OpenRouter's defaults. On ordinary accounts, `zdr: true` [can still use "Safety Retention" endpoints](https://openrouter.ai/docs/guides/privacy/provider-logging), which may keep prompts and replies to prevent abuse.
+The page's `live` notice used to say that providers don't keep your text. That wasn't quite true with OpenRouter's defaults, so it now says some text may be kept to check for abuse. On ordinary accounts, `zdr: true` [can still use "Safety Retention" endpoints](https://openrouter.ai/docs/guides/privacy/provider-logging), which may keep prompts and replies to prevent abuse.
 
 - **Set it right:** choose **ZDR only** in OpenRouter's privacy settings. Then check that Haiku 5.5 still works, as fewer providers will qualify.
 - **Word it right:** OpenRouter also checks all requests for child abuse material and may keep flagged content. Avoid saying that nothing is ever kept.
@@ -79,7 +79,7 @@ Let people who disagree remove those details and still use the site. The box isn
 
 | Part | Option | Notes |
 |---|---|---|
-| Backend | **Render, Frankfurt** | [Region options](https://render.com/docs/regions). Add `region: frankfurt` to `render.yaml` **before the first deploy**, as moving later means making a new service |
+| Backend | **Render, Frankfurt** | [Region options](https://render.com/docs/regions). Set in `render.yaml`. Moving later means making a new service |
 | AI | OpenRouter with ZDR only | May be processed in the US. [Routing within the EU](https://openrouter.ai/business/eu) needs a business plan |
 | AI, stricter | Call a provider directly | One fewer company sees the data, but you lose easy model comparison |
 | Database, if added | **Neon, London** | [Region options](https://neon.com/docs/introduction/regions). It can't be changed later |
@@ -113,7 +113,7 @@ Put the page and backend on the same domain first, such as `cv.example.com` and 
 
 - [ ] Add a privacy page, linked from the footer, with a contact address
 - [ ] Take the ICO fee self-assessment
-- [ ] Set the Render region to Frankfurt before deploying
+- [x] Set the Render region to Frankfurt before deploying
 - [ ] Ask visitors to use made-up CVs
 
 CVs still reach your server in this mode, so the notice is needed even with no AI.
@@ -122,7 +122,7 @@ CVs still reach your server in this mode, so the notice is needed even with no A
 
 - [ ] Choose ZDR only in OpenRouter, and keep prompt logging off
 - [ ] Check that the chosen model works with that setting
-- [ ] Correct the notice on the page
+- [x] Correct the notice on the page
 - [ ] Accept and save the agreements with Render and OpenRouter
 - [ ] Confirm the safeguard for US transfers
 - [ ] Add the agreement box

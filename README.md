@@ -145,7 +145,7 @@ Do these in order. The demo stays in fake mode until step 8.
 1. In [OpenRouter's credits settings](https://openrouter.ai/settings/credits), check that automatic top-up is **off**.
 2. In [OpenRouter's keys](https://openrouter.ai/settings/keys), create a key used only by the public demo, with a **$5** limit that resets **monthly**.
 3. Also try to add a daily budget of **$0.25** for that key, as a [guardrail](https://openrouter.ai/docs/guides/features/guardrails) (unconfirmed whether a personal account can). If it can't, the app's own limits are the only daily cap.
-4. Check that `anthropic/claude-haiku-5.5` has a provider on the [zero data retention list](https://openrouter.ai/api/v1/endpoints/zdr). If it has none, every live request will fail: don't go live until you have chosen a model that does.
+4. Check that `anthropic/claude-haiku-5.5` has a provider on the [zero data retention list](https://openrouter.ai/api/v1/endpoints/zdr). If it has none, every live request will fail: don't go live until you have chosen a model that does. In OpenRouter's [privacy settings](https://openrouter.ai/settings/privacy), choose **ZDR only**: otherwise it can still use endpoints that [keep text to prevent abuse](https://openrouter.ai/docs/guides/privacy/provider-logging). Then check that a live request still works.
 5. Merge the pull request that added these limits, and wait for Render to deploy. In Render's dashboard, check the service has `AI_MODE=fake` and `LIMITS_CLIENT_IP_HEADER=CF-Connecting-IP`.
 6. Check the visitor limit behind Render's proxy. This costs nothing in fake mode. Run it with your service's address:
 

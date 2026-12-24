@@ -112,7 +112,7 @@ Before launch:
 - **Sign-in:** use an existing provider, such as Google or GitHub. Don't store passwords.
 - **Access:** filter every query by the signed-in user, and test that one user can't open another's CV.
 - **Deletion:** offer "delete my account", and remove old CVs automatically, for example after 90 days without use. UK rules set no fixed period, but you must [delete what you no longer need](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/storage-limitation/).
-- **Privacy notice:** rewrite it, and choose a UK or EU region if available. CVs can reveal health, religion or union membership, which need extra care. Check whether you must pay the ICO's data protection fee.
+- **Privacy:** follow stage 3 of the [privacy plan](privacy-plan.md) before building. Choose [Neon's London region](https://neon.com/docs/introduction/regions) when you create the project, as it can't be changed later.
 - **Backups:** export weekly to private, encrypted storage, delete old exports, and practise restoring one. Never keep exports in this public repository.
 
 ### Stage 3: outgrowing free
@@ -135,6 +135,5 @@ As an example, 50 compute hours and 2 GB on Neon Launch would be about $6 a mont
 ## Check before relying on this
 
 - Prices come from search results, mainly summaries of the vendors' own pages. Turso and TiDB figures come from third-party sites.
-- Regions, Neon's wake-up time and Turso's Java support weren't checked.
-- The privacy points are a starting list, not legal advice. The special category and fee points weren't looked up.
+- Neon's wake-up time and Turso's Java support weren't checked.
 - Advice on Flyway, Testcontainers, H2 and DynamoDB Local is general knowledge.

@@ -8,11 +8,14 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The free check: flags numbers, dates, employers and qualifications in the tailored CV that aren't in
- * the original, and parts moved to another job or course. It compares text only, so reworded and
- * exaggerated claims are left to the AI check.
+ * the original, and parts moved to another job or course. It replaces section headings that are neither
+ * standard nor in the CV. It compares text only, so reworded and exaggerated claims are left to the AI
+ * check.
  */
 final class ClaimChecker {
 
@@ -53,6 +56,13 @@ final class ClaimChecker {
     /** The reason given for a part moved from another job or course. */
     static final String MOVED = "Your CV has this under a different job or course";
 
+    /** Shown in place of a heading that isn't accepted. It claims nothing about what is under it. */
+    static final String OTHER_HEADING = "Other";
+    /** Headings accepted besides {@link LeftOut#HEADINGS}. Fake mode uses "CV". */
+    private static final Set<String> EXTRA_HEADINGS = Set.of("cv", "other");
+    /** Longer lines of the CV are sentences or details, not headings. */
+    private static final int MOST_WORDS_IN_A_HEADING = 6;
+
     private static final List<String> QUALIFICATION_WORDS = List.of(
             "bsc", "beng", "msc", "meng", "mba", "phd", "hnd", "pgce", "certified", "chartered", "diploma",
             "doctorate");
@@ -72,6 +82,7 @@ final class ClaimChecker {
     private final Facts cvFacts;
     private final String cvNames;
     private final String cvQualifications;
+    private final Set<String> cvHeadings;
     private final List<TailorResponse.Flag> flags = new ArrayList<>();
 
     private ClaimChecker(String cv) {
@@ -79,20 +90,21 @@ final class ClaimChecker {
         cvFacts = facts(cvText);
         cvNames = names(cv);
         cvQualifications = qualifications(cv);
+        cvHeadings = headings(cv);
     }
 
     /**
-     * Returns the response with a flag added for each unsupported claim. A part whose original wording
-     * isn't in the CV has it blanked, so that made-up wording is never shown as the user's own. So does a
-     * moved part, so that keeping the original can't leave it under the wrong job.
+     * Returns the response with a flag added for each unsupported claim. A heading can't be flagged, so one
+     * that isn't accepted is replaced. A part whose original wording isn't in the CV has it blanked, so that
+     * made-up wording is never shown as the user's own. So does a moved part, so that keeping the original
+     * can't leave it under the wrong job.
      */
     static TailorResponse check(String cv, TailorResponse response) {
         var checker = new ClaimChecker(cv);
         checker.flags.addAll(response.flags());
         var sections = response.sections().stream()
-                .map(section -> new TailorResponse.Section(section.heading(), section.entries().stream()
-                        .map(checker::check)
-                        .toList()))
+                .map(section -> new TailorResponse.Section(checker.heading(section.heading()),
+                        section.entries().stream().map(checker::check).toList()))
                 .toList();
         var moved = MovedFacts.partIds(cv, sections);
         TailorResponse.parts(sections)
@@ -100,6 +112,41 @@ final class ClaimChecker {
                 .forEach(part -> checker.flag(part, part.tailored(), MOVED));
         return new TailorResponse(sections.stream().map(section -> blank(section, moved)).toList(),
                 response.matched(), response.gaps(), checker.flags, response.aiCheckCompleted());
+    }
+
+    /** A blank heading is left blank, as the page shows none. */
+    private String heading(String heading) {
+        if (heading.isBlank()) {
+            return "";
+        }
+        var name = headingName(heading);
+        return LeftOut.HEADINGS.contains(name) || EXTRA_HEADINGS.contains(name) || cvHeadings.contains(name)
+                ? heading
+                : OTHER_HEADING;
+    }
+
+    /**
+     * The lines of the CV that could be headings: a line of its own, or the words before its colon, as in
+     * "Skills: Java". Words from the middle of a line, and bulleted lines, don't count.
+     */
+    private static Set<String> headings(String cv) {
+        return cv.lines()
+                .map(String::strip)
+                .filter(line -> !LeftOut.MARKER.matcher(line).find())
+                .flatMap(line -> {
+                    int colon = line.indexOf(':');
+                    var label = colon < 0 ? Stream.<String>empty() : Stream.of(line.substring(0, colon));
+                    return Stream.concat(line.endsWith(".") ? Stream.empty() : Stream.of(line), label);
+                })
+                .filter(candidate -> LeftOut.words(candidate).size() <= MOST_WORDS_IN_A_HEADING)
+                .map(ClaimChecker::headingName)
+                .filter(name -> !name.isEmpty())
+                .collect(Collectors.toSet());
+    }
+
+    /** Ignores case, spacing and punctuation. */
+    private static String headingName(String text) {
+        return String.join(" ", LeftOut.words(text));
     }
 
     private static TailorResponse.Section blank(TailorResponse.Section section, Set<String> ids) {

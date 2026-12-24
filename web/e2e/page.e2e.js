@@ -27,10 +27,15 @@ test('shows HTML in a CV as text', async ({ page, open }) => {
 })
 
 test("shows HTML in the AI's reply as text", async ({ page, open, servers }) => {
+  // A heading must be a short line of the CV, or it is replaced.
+  const heading = '<img src="x" onerror="alert(1)">'
   const part = { id: 'p1', original: NAME, tailored: `${NAME} ${HTML}` }
+  // A match needs a part that isn't flagged.
+  const unflagged = { id: 'p2', original: heading, tailored: heading }
+  const bullets = [part, unflagged]
   const reply = {
-    sections: [{ heading: HTML, entries: [{ employer: null, dates: null, qualification: null, bullets: [part] }] }],
-    matched: [HTML],
+    sections: [{ heading, entries: [{ employer: null, dates: null, qualification: null, bullets }] }],
+    matched: [{ requirement: `Met: ${HTML}`, partId: 'p2' }],
     gaps: [HTML],
     flags: [],
     aiCheckCompleted: false,
@@ -39,13 +44,13 @@ test("shows HTML in the AI's reply as text", async ({ page, open, servers }) => 
   const openRouter = await servers.openRouter(({ input }) => (input.parts ? { flags } : reply))
   await open({ AI_MODE: 'live', OPENROUTER_URL: openRouter.url, OPENROUTER_API_KEY: 'dummy-key' })
 
-  await submit(page, NAME)
+  await submit(page, `${NAME}\n${heading}`)
 
-  await expect(cvPreview(page).getByRole('heading')).toHaveText(HTML)
+  await expect(cvPreview(page).getByRole('heading')).toHaveText(heading)
   await expect(cvPreview(page).locator('mark')).toHaveText(HTML)
   await expect(page.getByText(`“${HTML}”: ${HTML}`)).toBeVisible()
   // The matched requirement and the gap.
-  await expect(page.locator('.fit li')).toHaveText([HTML, HTML])
+  await expect(page.locator('.fit li')).toHaveText([`Met: ${HTML}`, HTML])
   await expectNoHtml(page)
 })
 

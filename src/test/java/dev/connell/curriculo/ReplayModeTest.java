@@ -40,7 +40,10 @@ class ReplayModeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].entries[0].bullets[1].tailored")
                         .value("Helped to maintain Java services"))
+                // The part named for Java is flagged by the check, so it isn't shown as matched.
+                .andExpect(jsonPath("$.matched").isEmpty())
                 .andExpect(jsonPath("$.gaps[0]").value("Kubernetes"))
+                .andExpect(jsonPath("$.gaps[1]").value("Java"))
                 .andExpect(jsonPath("$.flags[0].partId").value("p2"))
                 .andExpect(jsonPath("$.aiCheckCompleted").value(true));
     }
@@ -56,8 +59,8 @@ class ReplayModeTest {
                         Send the same request with AI_MODE=record first."}
                         """, JsonCompareMode.STRICT))
                 // One call, so it wasn't retried.
-                .andExpect(header().string(RunDetails.HEADER, stringContainsInOrder("\"prompt\":\"tailor-v1\"")))
-                .andExpect(header().string(RunDetails.HEADER, not(stringContainsInOrder("tailor-v1", "tailor-v1"))));
+                .andExpect(header().string(RunDetails.HEADER, stringContainsInOrder("\"prompt\":\"tailor-v2\"")))
+                .andExpect(header().string(RunDetails.HEADER, not(stringContainsInOrder("tailor-v2", "tailor-v2"))));
     }
 
     private ResultActions tailor(String advert) throws Exception {

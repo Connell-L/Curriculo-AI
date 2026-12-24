@@ -2,9 +2,11 @@ package dev.connell.curriculo;
 
 import java.time.Duration;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -26,6 +28,11 @@ public class CvTailor {
     private final JsonMapper json;
     private final Duration timeLimit;
     private final LongSupplier nanoTime;
+    /**
+     * False only when the harness runs {@code tailor-v1}, whose matched requirements name no part and so
+     * can't be checked. The app never sets it.
+     */
+    boolean matchesNameParts = true;
 
     @Autowired
     public CvTailor(AiClient ai, JsonMapper json, @Value("${ai.time-limit}") Duration timeLimit) {
@@ -42,18 +49,57 @@ public class CvTailor {
 
     /**
      * Tailors the CV, then checks the result: first in code, then with a second AI call if there is
-     * anything for it to judge. The time limit covers both, and any retries. Last, it lists the lines of
-     * the CV that the result leaves out.
+     * anything for it to judge. The time limit covers both, and any retries. Last, it checks which matched
+     * requirements are supported, and lists the lines of the CV that the result leaves out.
      */
     public TailorResponse tailor(TailorRequest request) {
         long deadline = nanoTime.getAsLong() + timeLimit.toNanos();
-        var tailored = retryOnce(deadline, timeLeft -> readCv(ai.tailor(request, timeLeft)));
+        var reply = retryOnce(deadline, timeLeft -> readCv(ai.tailor(request, timeLeft)));
         // Not checked by AI yet, whatever the reply claims.
-        var checked = ClaimChecker.check(request.cv(), new TailorResponse(tailored.sections(),
-                tailored.matched(), tailored.gaps(), tailored.flags(), false));
+        var tailored = new TailorResponse(reply.sections(), List.of(), reply.gaps(), reply.flags(), false);
+        var checked = ClaimChecker.check(request.cv(), tailored);
         var response = aiCheck(checkRequest(request.cv(), tailored, checked), checked, deadline);
-        return new TailorResponse(response.sections(), response.matched(), response.gaps(), response.flags(),
+        // After both checks, as a match mustn't rest on a part that either has flagged.
+        var fit = fit(reply.matched(), response);
+        return new TailorResponse(response.sections(), fit.matched(), fit.gaps(), response.flags(),
                 response.aiCheckCompleted(), LeftOut.lines(request.cv(), response.sections()));
+    }
+
+    private record Fit(List<String> matched, List<String> gaps) {}
+
+    /**
+     * A requirement is matched only if the part named for it exists, has its original wording, shows
+     * something and has no flag. Otherwise it is listed as a gap, so that it isn't silently lost. Code can't
+     * tell whether the part really meets the requirement. A requirement the reply also calls a gap stays one.
+     */
+    private Fit fit(List<TailorReply.Match> matches, TailorResponse checked) {
+        if (!matchesNameParts) {
+            return new Fit(matches.stream().map(TailorReply.Match::requirement).toList(), checked.gaps());
+        }
+        var flagged = checked.flags().stream().map(TailorResponse.Flag::partId).collect(Collectors.toSet());
+        var supporting = parts(checked)
+                .filter(part -> !part.original().isEmpty() && !part.tailored().isBlank()
+                        && !flagged.contains(part.id()))
+                .map(TailorResponse.Part::id)
+                .collect(Collectors.toSet());
+
+        // Keyed so that the same requirement, written slightly differently, is listed once.
+        var gaps = new LinkedHashMap<String, String>();
+        checked.gaps().forEach(gap -> gaps.putIfAbsent(key(gap), gap));
+        var matched = new LinkedHashMap<String, String>();
+        var named = matches.stream().filter(match -> !match.requirement().isBlank()).toList();
+        named.stream()
+                .filter(match -> supporting.contains(match.partId()) && !gaps.containsKey(key(match.requirement())))
+                .forEach(match -> matched.putIfAbsent(key(match.requirement()), match.requirement()));
+        named.stream()
+                .filter(match -> !matched.containsKey(key(match.requirement())))
+                .forEach(match -> gaps.putIfAbsent(key(match.requirement()), match.requirement()));
+        return new Fit(List.copyOf(matched.values()), List.copyOf(gaps.values()));
+    }
+
+    private static String key(String requirement) {
+        var words = String.join(" ", LeftOut.words(requirement));
+        return words.isEmpty() ? requirement : words;
     }
 
     /**
@@ -82,21 +128,22 @@ public class CvTailor {
 
     /**
      * There must be a part, or the CV would come back empty. Part IDs must be unique, or accepting one part
-     * would accept another, and flags must point to a part.
+     * would accept another, and flags must point to a part. A match that names no part doesn't spoil the
+     * reply: it is dealt with on its own, later.
      */
-    private TailorResponse readCv(String reply) {
-        var response = read(reply, TailorResponse.class);
+    private TailorReply readCv(String reply) {
+        var response = read(() -> TailorReply.read(json, reply, matchesNameParts));
         var ids = new HashSet<String>();
-        if (!parts(response).allMatch(part -> ids.add(part.id())) || ids.isEmpty()
+        if (!TailorResponse.parts(response.sections()).allMatch(part -> ids.add(part.id())) || ids.isEmpty()
                 || !response.flags().stream().allMatch(flag -> ids.contains(flag.partId()))) {
             throw invalidReply();
         }
         return response;
     }
 
-    private <T> T read(String reply, Class<T> type) {
+    private <T> T read(Supplier<T> reader) {
         try {
-            var value = json.readValue(reply, type);
+            var value = reader.get();
             if (value != null) {
                 return value;
             }
@@ -146,7 +193,8 @@ public class CvTailor {
         var ids = request.parts().stream().map(CheckRequest.Part::id).collect(Collectors.toSet());
         try {
             var reply = retryOnce(deadline, timeLeft -> {
-                var answer = read(ai.check(request, timeLeft), CheckReply.class);
+                var text = ai.check(request, timeLeft);
+                var answer = read(() -> json.readValue(text, CheckReply.class));
                 // Every flag must say which part it means and why.
                 if (!answer.flags().stream()
                         .allMatch(flag -> ids.contains(flag.partId()) && !flag.reason().isBlank())) {

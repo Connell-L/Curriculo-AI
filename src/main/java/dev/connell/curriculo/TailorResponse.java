@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /** The labelled CV returned by POST /api/tailor. See the API section of docs/architecture.md. */
-// The AI's reply is read into this class too. leftOut is worked out in code, so it is never read.
+// The harness also reads tailor-v1's replies into this class. leftOut is worked out in code, so is never read.
 @JsonIgnoreProperties(value = "leftOut", allowGetters = true)
 public record TailorResponse(
         List<Section> sections,

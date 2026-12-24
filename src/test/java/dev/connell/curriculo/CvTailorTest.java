@@ -279,6 +279,113 @@ class CvTailorTest {
         assertThat(response.leftOut()).containsExactly("BSc Computer Science");
     }
 
+    private static final TailorRequest TWO_JOBS = new TailorRequest("""
+            Experience
+            Acme, 2010 to 2011
+            Made tea
+            Wrote reports
+            Globex, 2011 to 2023
+            Built Java services
+            Ran the Linux servers
+            """, "Java developer with Kubernetes");
+
+    /** p3 is as the CV has it, p4 gains a number, p5 is made up, p6 is another job's and p7 is reworded. */
+    private static final String PARTS = """
+            {"sections": [{"heading": "Experience", "entries": [{
+              "employer": {"id": "p1", "original": "Acme", "tailored": "Acme"},
+              "dates": {"id": "p2", "original": "2010 to 2011", "tailored": "2010 to 2011"},
+              "bullets": [
+                {"id": "p3", "original": "Made tea", "tailored": "Made tea"},
+                {"id": "p4", "original": "Wrote reports", "tailored": "Wrote 40 reports"},
+                {"id": "p5", "original": "Ran Kubernetes", "tailored": "Ran Kubernetes"},
+                {"id": "p6", "original": "Built Java services", "tailored": "Built Java services"},
+                {"id": "p7", "original": "Ran the Linux servers", "tailored": "Ran Kubernetes clusters"}]}]}],
+             "matched": %s, "gaps": %s, "flags": [], "aiCheckCompleted": false}
+            """;
+
+    private static final String CLUSTERS_FLAG = """
+            {"flags": [{"partId": "p7", "claim": "Kubernetes", "reason": "The original says Linux servers"}]}
+            """;
+
+    private static TailorResponse fit(String matched, String gaps) {
+        return tailor(client(request -> PARTS.formatted(matched, gaps), request -> CLUSTERS_FLAG))
+                .tailor(TWO_JOBS);
+    }
+
+    @Test
+    void matchesARequirementWhoseNamedPartIsSupported() {
+        var response = fit("[{\"requirement\": \"Tea making\", \"partId\": \"p3\"}]", "[\"Kubernetes\"]");
+
+        assertThat(response.matched()).containsExactly("Tea making");
+        assertThat(response.gaps()).containsExactly("Kubernetes");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // No such part, none named, or an empty name.
+            "\"partId\": \"p99\"", "\"partId\": null", "\"unused\": 0", "\"partId\": \"\"",
+            // Flagged by code, with no matching original, moved from another job, and flagged by the AI.
+            "\"partId\": \"p4\"", "\"partId\": \"p5\"", "\"partId\": \"p6\"", "\"partId\": \"p7\"",
+    })
+    void listsAMatchWithoutASupportedPartAsAGap(String part) {
+        var response = fit("[{\"requirement\": \"Kubernetes\", " + part + "}]", "[\"Go\"]");
+
+        assertThat(response.matched()).isEmpty();
+        assertThat(response.gaps()).containsExactly("Go", "Kubernetes");
+        // The rest of the reply stands.
+        assertThat(response.sections()).isNotEmpty();
+    }
+
+    @Test
+    void listsEachRequirementOnceAndNeverAsBothMatchedAndAGap() {
+        var response = fit("""
+                [{"requirement": "Java", "partId": "p99"}, {"requirement": "java.", "partId": "p3"},
+                 {"requirement": "Java", "partId": "p1"}, {"requirement": "Docker", "partId": "p99"},
+                 {"requirement": "docker", "partId": "p4"}, {"requirement": "Go", "partId": "p3"},
+                 {"requirement": " ", "partId": "p3"}]""", "[\"Go\", \"GO\", \"Rust\"]");
+
+        assertThat(response.matched()).containsExactly("java.");
+        assertThat(response.gaps()).containsExactly("Go", "Rust", "Docker");
+    }
+
+    @Test
+    void appliesTheCodeChecksToMatchesWhenTheAiCheckFails() {
+        var matched = """
+                [{"requirement": "Reports", "partId": "p4"}, {"requirement": "Tea", "partId": "p3"}]""";
+        var cvTailor = tailor(client(request -> PARTS.formatted(matched, "[]"), request -> "not JSON"));
+
+        var response = cvTailor.tailor(TWO_JOBS);
+
+        assertThat(response.aiCheckCompleted()).isFalse();
+        assertThat(response.matched()).containsExactly("Tea");
+        assertThat(response.gaps()).containsExactly("Reports");
+    }
+
+    @Test
+    void replacesAHeadingThatIsMadeUpAndStillListsWhatWasLeftOut() {
+        var reply = VALID.replace("\"CV\"", "\"Certified AWS architect, 15 years, MSc\"");
+        var cvTailor = tailor(client(request -> reply));
+
+        var response = cvTailor.tailor(
+                new TailorRequest("Sam Example\nWork history\nMade tea", "Java developer"));
+
+        assertThat(response.sections()).extracting(TailorResponse.Section::heading).containsExactly("Other");
+        assertThat(response.sections().getFirst().entries().getFirst().bullets())
+                .extracting(TailorResponse.Part::tailored).containsExactly("Sam Example");
+        assertThat(response.leftOut()).containsExactly("Work history", "Made tea");
+    }
+
+    // tailor-v1's form names no part, so the app mustn't accept it: nothing could be checked.
+    @Test
+    void rejectsMatchedRequirementsGivenAsPlainText() {
+        var reply = VALID.replace("\"matched\": []", "\"matched\": [\"Kubernetes\"]");
+        var cvTailor = tailor(client(request -> reply));
+
+        assertThatThrownBy(() -> cvTailor.tailor(new TailorRequest("Sam Example", "Java developer")))
+                .isInstanceOfSatisfying(AiException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AiException.Reason.INVALID_REPLY));
+    }
+
     private static final Duration LIMIT = Duration.ofSeconds(110);
 
     private static CvTailor tailor(AiClient client) {

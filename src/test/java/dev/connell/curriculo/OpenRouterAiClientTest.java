@@ -129,7 +129,7 @@ class OpenRouterAiClientTest {
         assertThat(run.path("mode").asString()).isEqualTo("live");
         assertThat(run.path("calls").size()).isEqualTo(2);
         var answered = run.path("calls").path(0);
-        assertThat(answered.path("prompt").asString()).isEqualTo("tailor-v1");
+        assertThat(answered.path("prompt").asString()).isEqualTo("tailor-v2");
         assertThat(answered.path("model").asString()).isEqualTo("example/model");
         assertThat(answered.path("inputTokens").asLong()).isEqualTo(11);
         assertThat(answered.path("outputTokens").asLong()).isEqualTo(22);
@@ -239,7 +239,7 @@ class OpenRouterAiClientTest {
                 .isInstanceOfSatisfying(AiException.class,
                         e -> assertThat(e.reason()).isEqualTo(AiException.Reason.CUT_OFF));
         assertThat(output)
-                .contains("cut off at the token limit: prompt=tailor-v1 model=example/model max_output_tokens=100")
+                .contains("cut off at the token limit: prompt=tailor-v2 model=example/model max_output_tokens=100")
                 .doesNotContain("Sam Example");
         assertThat(directory).isEmptyDirectory();
     }

@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** All CVs here are made up. */
 class ClaimCheckerTest {
@@ -157,6 +158,62 @@ class ClaimCheckerTest {
         var result = ClaimChecker.check(CV, response);
 
         assertThat(result.flags()).extracting(TailorResponse.Flag::claim).containsExactly("Led", "7");
+    }
+
+    private static final String HEADED_CV = """
+            Sam Example
+            Work history
+            Programmes I have run:
+            Skills: Java, Python
+            • Mentored two starters
+            Helped the team move to Kubernetes.
+            I am a certified AWS architect with many years of experience
+            Research & Development
+            """;
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            // Standard, or fake mode's.
+            "Experience", "EDUCATION", "  Technical   skills: ", "Education & Training", "CV", "Other",
+            // A line of the CV, or what comes before its colon.
+            "Work history", "WORK  HISTORY", "work-history", "Programmes I have run", "Skills",
+            "Skills: Java, Python", "Research and development", "Sam Example",
+    })
+    void keepsAHeadingThatIsStandardOrInTheCv(String heading) {
+        assertThat(headingFor(heading)).isEqualTo(heading);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Certified AWS architect, 15 years, MSc",
+            // Words from the middle of a line, or only part of one.
+            "AWS architect", "Certified", "Java", "Work",
+            // A bulleted line, a sentence and a long line.
+            "Mentored two starters", "Helped the team move to Kubernetes",
+            "I am a certified AWS architect with many years of experience",
+            "★★★",
+    })
+    void replacesAnyOtherHeadingAndKeepsWhatIsUnderIt(String heading) {
+        var bullet = part("Sam Example", "Sam Example");
+        var section = new TailorResponse.Section(heading, List.of(entry(null, null, null, bullet)));
+
+        var result = ClaimChecker.check(HEADED_CV,
+                new TailorResponse(List.of(section), List.of(), List.of(), List.of(), false));
+
+        assertThat(result.sections().getFirst().heading()).isEqualTo("Other");
+        assertThat(result.sections().getFirst().entries()).isEqualTo(section.entries());
+    }
+
+    @Test
+    void leavesABlankHeadingBlank() {
+        assertThat(headingFor("  ")).isEmpty();
+    }
+
+    private static String headingFor(String heading) {
+        var section = new TailorResponse.Section(heading, List.of());
+        return ClaimChecker.check(HEADED_CV,
+                new TailorResponse(List.of(section), List.of(), List.of(), List.of(), false))
+                .sections().getFirst().heading();
     }
 
     private static TailorResponse.Part part(String original, String tailored) {

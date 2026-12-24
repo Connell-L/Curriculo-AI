@@ -70,6 +70,16 @@ A saved reply is used only for the same model, prompt version, CV and advert, ch
 
 **Only made-up CVs may be committed.** Each recording holds the CV and advert, and this repository is public. Never use record mode with a real CV. The recording in `src/test/resources` is made up by hand for the tests, not a real reply.
 
+## Test harness
+
+Compares models and prompts on made-up CVs. This prints the estimated cost and runs nothing:
+
+```bash
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=dev.connell.curriculo.Harness
+```
+
+A real run costs money and needs `--confirm`; see [running it](docs/architecture.md#running-it).
+
 ## Deployment
 
 - **Backend:** Render, from [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile), in fake mode.

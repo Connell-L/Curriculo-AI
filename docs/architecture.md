@@ -182,6 +182,53 @@ Add about 20 made-up CVs with planted false claims. These go through the checks 
 
 **Choosing a model:** use the cheapest one that produces no invented claims across the full set and reads well. Start with Haiku 5.5, and only pay more if it fails.
 
+### Running it
+
+The harness is [`Harness.java`](../src/test/java/dev/connell/curriculo/Harness.java), with its made-up CVs and judge prompt in [`src/test/resources/harness`](../src/test/resources/harness). It is test code, so it isn't in the app, and it isn't a test, so `./mvnw verify` never runs it. It also refuses to start if the `CI` variable is set.
+
+This prints the estimate and stops. It needs no key:
+
+```bash
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=dev.connell.curriculo.Harness
+```
+
+A paid run needs the dev key, a provider and `--confirm`:
+
+```bash
+OPENROUTER_API_KEY=... ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=dev.connell.curriculo.Harness \
+  -Dspring-boot.run.arguments="--provider=anthropic --confirm"
+```
+
+| Argument | Default |
+|---|---|
+| `--model`, `--check-model`, `--judge-model` | `anthropic/claude-haiku-5.5` |
+| `--tailor-prompt`, `--check-prompt` | `tailor-v1`, `check-v1` (files in `src/main/resources/prompts`) |
+| `--provider` | None; required for a paid run |
+
+Each run writes a new folder in `harness-results`, which Git ignores:
+
+| File | Holds |
+|---|---|
+| `report.md` | The measures above |
+| `judge-sample.md` | Up to 10 "invented" and 10 "supported" verdicts, to check by hand |
+| `flags-to-review.md` | Flags the judge disagrees with, to check by hand for false alarms |
+| `runs.json` | Every tailored CV and flag, for reading how well they read |
+
+- "Invented claims" are counted before anyone accepts a flag, and include flagged ones; the report also says how many weren't flagged.
+- "Keywords covered" counts, for each pair, the advert's words that the CV supports and that the user sees before accepting anything.
+- Cost is what OpenRouter reports for each call, so it leaves out the fee for buying credit.
+
+### Results
+
+| Measure | Result |
+|---|---|
+| Planted claims caught by the code checks alone (free, no AI) | 9 of 21; the other 12 need the AI check |
+| False alarms from the code checks alone on the planted set | 0 of 74 true parts |
+| Planted claims caught by the AI check, and by either | Waiting for Louise |
+| False alarms, keywords covered, valid output, cost and time | Waiting for Louise |
+| Judge verdicts agreed with on hand check | Waiting for Louise |
+| Chosen model, provider and prompts | Waiting for Louise |
+
 ## Cost analysis
 
 Prices are in US dollars, checked in December 2026. Token counts are estimates until real runs are measured. Labelled parts repeat the original wording, so real output may be longer than estimated.

@@ -215,7 +215,16 @@ public final class Harness {
             if (plantedReply != null) {
                 return plantedReply;
             }
-            var reply = call(settings.model(), tailorPrompt, settings.tailorPrompt(), request);
+            String reply;
+            try {
+                reply = call(settings.model(), tailorPrompt, settings.tailorPrompt(), request);
+            } catch (AiException e) {
+                // A cut-off reply was still a reply, and not a valid one.
+                if (e.reason() == AiException.Reason.CUT_OFF) {
+                    tailorReplies++;
+                }
+                throw e;
+            }
             tailorReplies++;
             if (read(reply, TailorResponse.class) != null) {
                 validReplies++;
@@ -309,6 +318,9 @@ public final class Harness {
                     }
                 } catch (AiException e) {
                     out.println("  judge failed: " + e.getMessage());
+                    if (!e.reason().retryable()) {
+                        break;
+                    }
                 }
             }
             return null;

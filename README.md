@@ -71,7 +71,7 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 | `AI_MAX_OUTPUT_TOKENS` | `12000` | Output token cap for each call, thinking included |
 | `AI_TIMEOUT` | `90s` | Longest wait for each call |
 
-Each call logs the model, status, tokens, cost and time, never the CV or advert. Each request makes two calls: one tailors the CV and one checks it for exaggerated claims. A failed call or invalid reply is retried once, so one request makes four paid calls at most. If the check still fails, the CV is returned marked as only partly checked. The prompts are in [`src/main/resources/prompts`](src/main/resources/prompts).
+Each call logs the model, status, tokens, cost and time, never the CV or advert. Each request makes two calls: one tailors the CV and one checks it for exaggerated claims. A call is retried once, at once, if it times out, can't connect, gets a server error or returns an invalid or empty reply, so one request makes four paid calls at most. Other errors, such as a wrong key, an unknown model or a rate limit, aren't retried, and nor is a reply cut off at `AI_MAX_OUTPUT_TOKENS`. If the check still fails, the CV is returned marked as only partly checked. The prompts are in [`src/main/resources/prompts`](src/main/resources/prompts).
 
 ## Limits
 

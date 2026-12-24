@@ -64,7 +64,8 @@ class CvTailorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"UNAVAILABLE, 2", "INVALID_REPLY, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    @CsvSource({"UNAVAILABLE, 2", "INVALID_REPLY, 2", "REJECTED, 1", "CUT_OFF, 1", "BUDGET_SPENT, 1",
+            "NOT_RECORDED, 1"})
     void retriesOnlyWhatASecondCallCouldFix(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
         var tailor = new CvTailor(client(request -> {
@@ -130,7 +131,7 @@ class CvTailorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"UNAVAILABLE, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    @CsvSource({"UNAVAILABLE, 2", "REJECTED, 1", "CUT_OFF, 1", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
     void keepsTheCodeChecksWhenTheCheckCallFails(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
         var tailor = new CvTailor(client(request -> REWORDED.replace("Led Java", "Led 7 Java"), request -> {
@@ -151,6 +152,22 @@ class CvTailorTest {
         var tailor = new CvTailor(client(request -> REWORDED, request -> replies.remove()), new JsonMapper());
 
         assertThat(tailor.tailor(CV).aiCheckCompleted()).isTrue();
+    }
+
+    @Test
+    void makesFourCallsAtMost() {
+        var calls = new AtomicInteger();
+        var tailorReplies = new ArrayDeque<>(List.of("not JSON", REWORDED));
+        var tailor = new CvTailor(client(request -> {
+            calls.incrementAndGet();
+            return tailorReplies.remove();
+        }, request -> {
+            calls.incrementAndGet();
+            return "not JSON";
+        }), new JsonMapper());
+
+        assertThat(tailor.tailor(CV).aiCheckCompleted()).isFalse();
+        assertThat(calls).hasValue(4);
     }
 
     private static AiClient client(Function<TailorRequest, String> tailor) {

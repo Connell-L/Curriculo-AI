@@ -46,7 +46,19 @@ flowchart LR
 
 Extraction and rewriting share one call to save money. If the harness shows that splitting them improves quality, revisit this.
 
-A failed AI call or invalid JSON is retried once at most, so a fault can't multiply the cost. If the AI check still fails, the CV is returned with the code checks applied and a warning that the AI check didn't run.
+A call is retried once at most, so a fault can't multiply the cost, and only if a second try could succeed. If the AI check still fails, the CV is returned with the code checks applied and a warning that the AI check didn't run.
+
+| Failure | Retried |
+|---|---|
+| Timeout or failed connection | Yes |
+| Server error (5xx) or 408 from OpenRouter | Yes |
+| Invalid or empty reply | Yes |
+| Any other 4xx, such as a wrong key (401) or an unknown model (404) | No |
+| Rate limit (429) | No. There is no pause and retry |
+| Reply cut off at the output token limit (`finish_reason` of `length`) | No. It is logged, without its text, and record mode doesn't save it |
+| Spent budget | No |
+
+OpenRouter can also report an error inside a 200 response. It is treated as above by its numeric code, and as a server error if it has none. This handling, and the `length` check, haven't been tried against the real service.
 
 ## API
 

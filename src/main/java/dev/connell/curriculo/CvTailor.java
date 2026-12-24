@@ -36,13 +36,12 @@ public class CvTailor {
         return aiCheck(request.cv(), checked);
     }
 
-    /** A failed call or an invalid reply is retried once. A spent budget isn't, as it would fail again. */
+    /** A call is retried once at most, and only if it could succeed the second time. */
     private <T> T retryOnce(Supplier<T> attempt) {
         try {
             return attempt.get();
         } catch (AiException e) {
-            if (e.reason() != AiException.Reason.UNAVAILABLE
-                    && e.reason() != AiException.Reason.INVALID_REPLY) {
+            if (!e.reason().retryable()) {
                 throw e;
             }
             return attempt.get();

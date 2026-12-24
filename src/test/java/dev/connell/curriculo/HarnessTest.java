@@ -36,6 +36,7 @@ class HarnessTest {
     private Path results;
     private HttpServer server;
     private boolean budgetSpent;
+    private boolean cutOff;
 
     @BeforeEach
     void start() throws IOException {
@@ -103,6 +104,18 @@ class HarnessTest {
                         "| AI | 0 of 21 (0%) | 0 of 74 |");
         assertThat(directory.resolve("judge-sample.md")).exists();
         assertThat(directory.resolve("flags-to-review.md")).exists();
+    }
+
+    @Test
+    void countsACutOffReplyAsInvalidAndDoesNotPayForItAgain() throws IOException {
+        cutOff = true;
+
+        run(ENV, "--provider=example", "--confirm");
+
+        // One tailoring call for each run, and a check call for each planted CV.
+        assertThat(sent).hasSize(45 + 20);
+        assertThat(Files.readString(onlyDirectory().resolve("report.md")))
+                .contains("| Valid tailoring replies | 0 of 45 |");
     }
 
     @Test
@@ -174,7 +187,8 @@ class HarnessTest {
                     List.of(), List.of(), List.of(), false));
         }
         return json.writeValueAsString(Map.of(
-                "choices", List.of(Map.of("message", Map.of("content", content))),
+                "choices", List.of(Map.of("finish_reason", cutOff ? "length" : "stop",
+                        "message", Map.of("content", content))),
                 "usage", Map.of("cost", 0.000001)));
     }
 }

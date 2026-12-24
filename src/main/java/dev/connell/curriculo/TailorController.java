@@ -44,7 +44,7 @@ public class TailorController {
 
     private static HttpStatus status(AiException.Reason reason) {
         return switch (reason) {
-            case UNAVAILABLE, INVALID_REPLY -> HttpStatus.BAD_GATEWAY;
+            case UNAVAILABLE, REJECTED, INVALID_REPLY, CUT_OFF -> HttpStatus.BAD_GATEWAY;
             case BUDGET_SPENT -> HttpStatus.SERVICE_UNAVAILABLE;
             case NOT_RECORDED -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

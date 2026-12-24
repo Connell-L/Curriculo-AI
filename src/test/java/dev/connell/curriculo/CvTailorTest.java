@@ -29,6 +29,18 @@ class CvTailorTest {
             """
             {"sections": [{"heading": "CV", "entries": [{"bullets": [{"id": "p1", "original": "Sam"}]}]}],
              "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false}
+            """,
+            // Two parts with the same ID.
+            """
+            {"sections": [{"heading": "CV", "entries": [{"bullets": [
+              {"id": "p1", "original": "Sam", "tailored": "Sam"},
+              {"id": "p1", "original": "Example", "tailored": "Example"}]}]}],
+             "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false}
+            """,
+            // A flag for a part that isn't there.
+            """
+            {"sections": [], "matched": [], "gaps": [],
+             "flags": [{"partId": "p1", "claim": "Led", "reason": "Not in the CV"}], "aiCheckCompleted": false}
             """
     })
     void rejectsAReplyThatIsNotACompleteCv(String reply) {

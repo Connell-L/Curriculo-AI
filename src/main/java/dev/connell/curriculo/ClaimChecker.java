@@ -159,7 +159,30 @@ final class ClaimChecker {
     }
 
     private void flag(TailorResponse.Part part, String claim, String reason) {
-        flags.add(new TailorResponse.Flag(part.id(), claim, reason));
+        flags.add(new TailorResponse.Flag(part.id(), asWritten(claim, part.tailored()), reason));
+    }
+
+    /**
+     * The claim as the tailored text writes it, such as "10,000" for "10000", so that the page can find
+     * and highlight it. The checks read simplified text, which has lost its capitals and commas.
+     */
+    private static String asWritten(String claim, String tailored) {
+        var pattern = new StringBuilder("(?<![\\p{L}\\d])");
+        for (char c : claim.toCharArray()) {
+            pattern.append(switch (c) {
+                case ' ' -> "[\\s\\u00a0]+";
+                case '\'' -> "['’]";
+                default -> Pattern.quote(String.valueOf(c));
+            });
+            if (Character.isDigit(c)) {
+                pattern.append("(?:,(?=\\d{3}(?!\\d)))?");
+            } else if (Character.isLetter(c)) {
+                pattern.append("(?:\\.(?=\\p{L}))?"); // M.Sc
+            }
+        }
+        var match = Pattern.compile(pattern.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                .matcher(tailored);
+        return match.find() ? match.group() : claim;
     }
 
     /** True if the CV contains this wording as whole words. An empty original counts as missing. */

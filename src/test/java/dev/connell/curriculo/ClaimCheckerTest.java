@@ -29,13 +29,16 @@ class ClaimCheckerTest {
             Led a team of twenty                      | twenty
             Wrote thirty-five services                | thirty-five
             Supported 10 million users                | 10 million
-            Served 1,000,000 users                    | 1000000
+            Served 1,000,000 users                    | 1,000,000
             Raised uptime to 99.9%                    | 99.9
-            Joined in Feb 2020                        | feb 2020
+            Joined in Feb 2020                        | Feb 2020
             Promoted in 2021                          | 2021
             Released it on 01/04/2023                 | 01/04/2023
-            Gained an MSc in Data Science             | msc
-            AWS Certified developer                   | certified
+            Gained an MSc in Data Science             | MSc
+            AWS Certified developer                   | Certified
+            Has an M.Sc. in Data Science              | M.Sc
+            Joined in  FEB  2021                      | FEB  2021
+            Moved 3 teams to S3                       | 3
             """)
     void flagsAFalseClaimInABullet(String tailored, String claim) {
         var result = check(entry(null, null, null, part("Helped maintain 12 Java services", tailored)));

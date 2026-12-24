@@ -17,7 +17,7 @@ import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -29,13 +29,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Calls OpenRouter's chat completions API, which costs money. It logs tokens, time and cost only:
- * never the request or the reply, which contain the CV.
+ * never the request or the reply, which contain the CV. Record mode also saves each reply for replay.
  */
 @Component
-@ConditionalOnProperty(name = "ai.mode", havingValue = "live")
+@ConditionalOnExpression("'${ai.mode}'.equalsIgnoreCase('live') or '${ai.mode}'.equalsIgnoreCase('record')")
 class OpenRouterAiClient implements AiClient {
 
-    static final String PROMPT = "prompts/tailor-v1.txt";
+    static final String PROMPT_VERSION = "tailor-v1";
+    static final String PROMPT = "prompts/" + PROMPT_VERSION + ".txt";
 
     private static final Logger log = LoggerFactory.getLogger(OpenRouterAiClient.class);
 
@@ -47,15 +48,19 @@ class OpenRouterAiClient implements AiClient {
     private final int maxOutputTokens;
     private final Duration timeout;
     private final String prompt;
+    private final Recordings recordings;
+    private final boolean record;
 
     OpenRouterAiClient(JsonMapper json,
             @Value("${openrouter.url}") URI url,
             @Value("${openrouter.api.key:}") String apiKey,
             @Value("${ai.model}") String model,
             @Value("${ai.max-output-tokens}") int maxOutputTokens,
-            @Value("${ai.timeout}") Duration timeout) throws IOException {
+            @Value("${ai.timeout}") Duration timeout,
+            @Value("${ai.mode}") String mode,
+            Recordings recordings) throws IOException {
         if (apiKey.isBlank()) {
-            throw new IllegalStateException("AI_MODE=live needs the OPENROUTER_API_KEY environment variable");
+            throw new IllegalStateException("AI_MODE=" + mode + " needs the OPENROUTER_API_KEY environment variable");
         }
         this.json = json;
         this.url = url;
@@ -64,6 +69,8 @@ class OpenRouterAiClient implements AiClient {
         this.maxOutputTokens = maxOutputTokens;
         this.timeout = timeout;
         this.prompt = new ClassPathResource(PROMPT).getContentAsString(StandardCharsets.UTF_8);
+        this.recordings = recordings;
+        this.record = mode.equalsIgnoreCase("record");
     }
 
     @Override
@@ -84,7 +91,11 @@ class OpenRouterAiClient implements AiClient {
         if (content.isBlank()) {
             throw providerError();
         }
-        return withoutCodeFence(content);
+        var reply = withoutCodeFence(content);
+        if (record) {
+            recordings.save(model, PROMPT_VERSION, request, reply);
+        }
+        return reply;
     }
 
     /** The CV and advert go in as JSON strings, so their text can't pass for part of the prompt. */

@@ -159,7 +159,7 @@ Fill in the brackets, and check every statement is true before publishing.
 >
 > **Who receives it:** Render, which hosts our server, and OpenRouter, which passes your text to an AI provider. GitHub hosts this page. Some of them are in the US. We rely on [safeguard] to protect your data there.
 >
-> **How long it is kept:** we don't save your CV, advert or result. Your internet address is held in memory and cleared daily. We use only AI providers that say they don't keep your text or train on it. OpenRouter may keep content that its child safety checks flag.
+> **How long it is kept:** we don't save your CV, advert or result. Your internet address is held in memory until the server restarts, or is next used after midnight UTC. We use only AI providers that say they don't keep your text or train on it. OpenRouter may keep content that its child safety checks flag.
 >
 > **Your rights:** you can ask to see, correct or delete your data, or object to its use. As we don't save CVs, we usually have nothing to look up.
 >

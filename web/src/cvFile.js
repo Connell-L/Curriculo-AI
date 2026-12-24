@@ -11,12 +11,12 @@ export class FileProblem extends Error {}
 const DOCX = {
   load: async () => (await import('./readDocx.js')).readDocx,
   noText: NO_TEXT,
-  check: 'Check the text below before you submit it, as the layout is lost.',
+  check: 'Check the text in the box before you submit it, as the layout is lost.',
 }
 const PDF = {
   load: async () => (await import('./readPdf.js')).readPdf,
   noText: `No text was found in this PDF. It may be a scan, which is a picture of the text. ${PASTE}`,
-  check: 'Check the text below before you submit it. Text from a PDF can come out jumbled, above all from columns.',
+  check: 'Check the text in the box before you submit it. Text from a PDF can come out jumbled, above all from columns.',
 }
 
 /**
@@ -67,7 +67,7 @@ export async function readCvFile(file) {
   const tooLong = text.length > MAX_CV_LENGTH
   const length = text.length.toLocaleString('en-GB')
   const message = tooLong
-    ? `This CV is too long: ${length} characters, and the limit is ${MAX_CV_LENGTH.toLocaleString('en-GB')}. Shorten the text below.`
+    ? `This CV is too long: ${length} characters, and the limit is ${MAX_CV_LENGTH.toLocaleString('en-GB')}. Shorten the text in the box.`
     : type.check
   return { text, message, tooLong }
 }

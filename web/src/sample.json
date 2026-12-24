@@ -1,7 +1,7 @@
 {
     "sections": [
         {
-            "heading": "CV",
+            "heading": "Profile",
             "entries": [
                 {
                     "employer": null,
@@ -10,47 +10,121 @@
                     "bullets": [
                         {
                             "id": "p1",
-                            "original": "Helped maintain Java services",
-                            "tailored": "Helped maintain Java services, leading a team of 5"
+                            "original": "Alex Sample",
+                            "tailored": "Alex Sample"
                         },
                         {
                             "id": "p2",
-                            "original": "Wrote unit tests for a booking system",
-                            "tailored": "Wrote unit tests for a booking system"
-                        },
-                        {
-                            "id": "p3",
-                            "original": "Example Widgets Ltd",
-                            "tailored": "Example Widgets Ltd"
-                        },
-                        {
-                            "id": "p4",
-                            "original": "Software developer, 2021 to 2024",
-                            "tailored": "Software developer, 2021 to 2024"
-                        },
-                        {
-                            "id": "p5",
-                            "original": "BSc Computer Science, Example University",
-                            "tailored": "BSc Computer Science, Example University"
+                            "original": "Software developer who likes tidy, well-tested code",
+                            "tailored": "Java developer who values clear, well-tested code"
                         }
                     ]
                 }
             ]
-        }
-    ],
-    "matched": [],
-    "gaps": [],
-    "flags": [
-        {
-            "partId": "p1",
-            "claim": "leading a team of 5",
-            "reason": "The original doesn't say this"
         },
         {
-            "partId": "p1",
+            "heading": "Experience",
+            "entries": [
+                {
+                    "employer": {
+                        "id": "p3",
+                        "original": "Example Widgets Ltd",
+                        "tailored": "Example Widgets Ltd"
+                    },
+                    "dates": {
+                        "id": "p4",
+                        "original": "2021 to 2024",
+                        "tailored": "2021 to 2024"
+                    },
+                    "qualification": null,
+                    "bullets": [
+                        {
+                            "id": "p5",
+                            "original": "Helped maintain Java services",
+                            "tailored": "Helped maintain Java services, leading a team of 5"
+                        },
+                        {
+                            "id": "p6",
+                            "original": "Wrote unit tests for a booking system",
+                            "tailored": "Wrote automated unit tests for a booking system"
+                        },
+                        {
+                            "id": "p7",
+                            "original": "Looked at other developers' code before it was merged",
+                            "tailored": "Reviewed other developers' code before it was merged"
+                        }
+                    ]
+                },
+                {
+                    "employer": {
+                        "id": "p8",
+                        "original": "Sample Books",
+                        "tailored": "Sample Books"
+                    },
+                    "dates": {
+                        "id": "p9",
+                        "original": "2019 to 2021",
+                        "tailored": "2019 to 2021"
+                    },
+                    "qualification": null,
+                    "bullets": [
+                        {
+                            "id": "p10",
+                            "original": "Fixed bugs on the shop's website",
+                            "tailored": "Fixed bugs on the shop's website"
+                        },
+                        {
+                            "id": "p11",
+                            "original": "Answered customers' questions about orders",
+                            "tailored": "Answered customers' questions about orders"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "Education",
+            "entries": [
+                {
+                    "employer": {
+                        "id": "p12",
+                        "original": "Example University",
+                        "tailored": "Example University"
+                    },
+                    "dates": {
+                        "id": "p13",
+                        "original": "2019",
+                        "tailored": "2019"
+                    },
+                    "qualification": {
+                        "id": "p14",
+                        "original": "BSc Computer Science",
+                        "tailored": "BSc Computer Science"
+                    },
+                    "bullets": []
+                }
+            ]
+        }
+    ],
+    "matched": [
+        "Java",
+        "Automated testing",
+        "Code review"
+    ],
+    "gaps": [
+        "Kubernetes"
+    ],
+    "flags": [
+        {
+            "partId": "p5",
+            "claim": "leading a team of 5",
+            "reason": "Your CV doesn't mention leading a team"
+        },
+        {
+            "partId": "p5",
             "claim": "5",
             "reason": "This number isn't in your CV"
         }
     ],
-    "aiCheckCompleted": false
+    "aiCheckCompleted": true
 }

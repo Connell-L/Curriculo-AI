@@ -25,6 +25,18 @@ export default function App() {
     wakeBackend().then(setAiMode)
   }, [])
 
+  // Reloading or leaving loses everything, as nothing is stored, and each visitor only gets a few results a day.
+  const hasWork = Boolean(cv.trim() || advert.trim() || result)
+  useEffect(() => {
+    if (!hasWork) {
+      return
+    }
+    // The browser asks the user to confirm, in its own words.
+    const ask = (event) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [hasWork])
+
   const ready =
     cv.trim() && advert.trim() && cv.length <= MAX_CV_LENGTH && advert.length <= MAX_ADVERT_LENGTH
 
@@ -140,10 +152,8 @@ function TextField({ label, value, onChange, max, children }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children}
       <textarea
         id={id}
-        rows="16"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={tooLong}
@@ -153,6 +163,7 @@ function TextField({ label, value, onChange, max, children }) {
         {value.length.toLocaleString('en-GB')} / {max.toLocaleString('en-GB')} characters
         {tooLong && ' (too long)'}
       </p>
+      {children}
     </div>
   )
 }
@@ -300,8 +311,8 @@ function Result({ title, result, onStartAgain, isSample = false }) {
       </div>
       {isSample && (
         <p>
-          This is a saved sample for a made-up person, produced in fake mode. The added claim is planted, to show how
-          claims are flagged.
+          This is a made-up example, not a real AI result. One change adds a false claim, to show how claims are
+          flagged.
         </p>
       )}
       {!result.aiCheckCompleted && !isSample && (

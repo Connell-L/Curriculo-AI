@@ -4,7 +4,7 @@ import { FileProblem, readCvFile } from './cvFile.js'
 const holdsFiles = (event) => event.dataTransfer.types.includes('Files')
 
 /**
- * Lets the user fill in the CV box from a file, which stays on their computer. They can choose it, or drop
+ * Lets the user fill in the CV box from a file, which stays on their device. They can choose it, or drop
  * it anywhere on the field that this is in.
  */
 export default function CvFile({ onText }) {
@@ -101,7 +101,7 @@ export default function CvFile({ onText }) {
       />
       <p id="cv-file-hint" className="hint">
         <span className="drop-hint">You can also drop the file on the box. </span>
-        It replaces the text in the box. The file stays on your computer: only the text is sent, when you submit.
+        It replaces the text in the box. The file stays on your device: only the text is sent, when you submit.
       </p>
       <p role="status" className={status.isError ? 'error' : 'file-message'}>
         {status.message}

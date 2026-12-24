@@ -42,6 +42,12 @@ To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `inva
 AI_FAKE_SCENARIO=false-claim ./mvnw spring-boot:run
 ```
 
+To see what each run used, set `AI_RUN_DETAILS=true`. The page then shows the mode, and the model, tokens, time and cost of every AI call, including retries. It is off by default, and the public page can't show it: its backend is at a different address, so the browser won't let the page read the details.
+
+```bash
+AI_RUN_DETAILS=true ./mvnw spring-boot:run
+```
+
 ## Live mode
 
 Live mode sends the CV and advert to [OpenRouter](https://openrouter.ai) and costs money. Use a dev key with its own small spending limit, and made-up CVs while developing.

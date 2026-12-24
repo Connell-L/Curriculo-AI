@@ -1,8 +1,10 @@
 package dev.connell.curriculo;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,19 +29,25 @@ class FakeAiClient implements AiClient {
     static final String FALSE_CLAIM = "leading a team of 5";
 
     private final JsonMapper json;
+    private final RunDetails runDetails;
     private final Scenario scenario;
     private final Duration delay;
 
-    FakeAiClient(JsonMapper json,
+    FakeAiClient(JsonMapper json, RunDetails runDetails,
             @Value("${ai.fake.scenario}") Scenario scenario,
             @Value("${ai.fake.delay}") Duration delay) {
         this.json = json;
+        this.runDetails = runDetails;
         this.scenario = scenario;
         this.delay = delay;
     }
 
     @Override
     public String tailor(TailorRequest request) {
+        return timed("tailor", () -> tailored(request));
+    }
+
+    private String tailored(TailorRequest request) {
         return switch (scenario) {
             // Only the check fails in CHECK_FAILED.
             case OK, CHECK_FAILED -> reply(request.cv(), false);
@@ -59,10 +67,25 @@ class FakeAiClient implements AiClient {
     /** Finds nothing to flag, unless the scenario is a failed check. */
     @Override
     public String check(CheckRequest request) {
+        return timed("check", this::checked);
+    }
+
+    private String checked() {
         if (scenario == Scenario.CHECK_FAILED) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
         }
         return json.writeValueAsString(new CheckReply(List.of()));
+    }
+
+    /** A canned reply has no model or tokens, and costs nothing. */
+    private String timed(String prompt, Supplier<String> reply) {
+        long start = System.nanoTime();
+        try {
+            return reply.get();
+        } finally {
+            runDetails.add(new RunDetails.Call(prompt, null, null, null, BigDecimal.ZERO,
+                    Duration.ofNanos(System.nanoTime() - start).toMillis()));
+        }
     }
 
     private String reply(String cv, boolean addFalseClaim) {

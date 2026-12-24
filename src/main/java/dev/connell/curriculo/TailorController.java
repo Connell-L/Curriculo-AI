@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @RestController
 public class TailorController {
@@ -16,19 +17,27 @@ public class TailorController {
 
     private final CvTailor tailor;
     private final Limits limits;
+    private final RunDetails runDetails;
 
-    public TailorController(CvTailor tailor, Limits limits) {
+    public TailorController(CvTailor tailor, Limits limits, RunDetails runDetails) {
         this.tailor = tailor;
         this.limits = limits;
+        this.runDetails = runDetails;
     }
 
     @PostMapping("/api/tailor")
-    public TailorResponse tailor(@RequestBody TailorRequest request, HttpServletRequest http) {
+    public TailorResponse tailor(@RequestBody TailorRequest request, HttpServletRequest http,
+            HttpServletResponse response) {
         check("cv", request.cv(), MAX_CV_LENGTH);
         check("advert", request.advert(), MAX_ADVERT_LENGTH);
         // After validation, so that a rejected input doesn't use up one of the visitor's CVs.
         limits.admit(http);
-        return tailor.tailor(request);
+        runDetails.start();
+        try {
+            return tailor.tailor(request);
+        } finally {
+            runDetails.finish().ifPresent(details -> response.setHeader(RunDetails.HEADER, details));
+        }
     }
 
     // Checked by hand: Spring's @Valid errors log the rejected value, and CVs must not be logged.

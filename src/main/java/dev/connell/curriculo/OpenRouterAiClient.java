@@ -61,11 +61,8 @@ class OpenRouterAiClient implements AiClient {
 
     // For the test harness only. The app routes to any qualifying provider.
     String provider = "";
-    // In the app, each call's cost counts towards the daily budget. The harness replaces this.
-    Consumer<Usage> onUsage = usage -> {};
-
-    /** What one answered call used. The cost is null if the response didn't say. */
-    record Usage(BigDecimal cost) {}
+    // Told about every call, failed ones included. The harness replaces what the app does with it.
+    Consumer<RunDetails.Call> onUsage = usage -> {};
 
     OpenRouterAiClient(JsonMapper json,
             @Value("${openrouter.url}") URI url,
@@ -92,9 +89,13 @@ class OpenRouterAiClient implements AiClient {
         this.record = mode.equalsIgnoreCase("record");
     }
 
+    /** Each call's cost counts towards the daily budget. */
     @Autowired
-    void countCosts(Limits limits) {
-        onUsage = usage -> limits.spend(usage.cost());
+    void countCosts(Limits limits, RunDetails runDetails) {
+        onUsage = usage -> {
+            limits.spend(usage.costUsd());
+            runDetails.add(usage);
+        };
     }
 
     @Override
@@ -110,15 +111,24 @@ class OpenRouterAiClient implements AiClient {
     /** Sends one request with the given prompt. The harness uses it for its judge and to compare prompts. */
     String call(String model, String prompt, String promptVersion, Object request) {
         long start = System.nanoTime();
-        var response = send(model, body(model, prompt, request), start);
+        HttpResponse<String> response;
+        try {
+            response = send(model, body(model, prompt, request), start);
+        } catch (ResponseStatusException e) {
+            // No answer, so what it used isn't known.
+            onUsage.accept(new RunDetails.Call(promptVersion, model, null, null, null, millisSince(start)));
+            throw e;
+        }
         var body = parse(response.body());
         var usage = body.path("usage");
+        var used = new RunDetails.Call(promptVersion, model, wholeNumber(usage.path("prompt_tokens")),
+                wholeNumber(usage.path("completion_tokens")), decimal(usage.path("cost")), millisSince(start));
         // "?" means the response didn't say.
         log.info("AI call: prompt={} model={} status={} input_tokens={} output_tokens={} cost_usd={} time_ms={}",
-                promptVersion, model, response.statusCode(), number(usage.path("prompt_tokens")),
-                number(usage.path("completion_tokens")), number(usage.path("cost")), millisSince(start));
-        var cost = usage.path("cost");
-        onUsage.accept(new Usage(cost.isNumber() ? cost.decimalValue() : null));
+                promptVersion, model, response.statusCode(), orUnknown(used.inputTokens()),
+                orUnknown(used.outputTokens()), used.costUsd() == null ? "?" : used.costUsd().toPlainString(),
+                used.timeMs());
+        onUsage.accept(used);
 
         if (response.statusCode() != 200) {
             throw error(response.statusCode(), body.path("error"));
@@ -205,8 +215,16 @@ class OpenRouterAiClient implements AiClient {
         return content.strip().replaceAll("^```(?:json)?\\s*|\\s*```$", "");
     }
 
-    private static String number(JsonNode node) {
-        return node.isNumber() ? node.decimalValue().toPlainString() : "?";
+    private static BigDecimal decimal(JsonNode node) {
+        return node.isNumber() ? node.decimalValue() : null;
+    }
+
+    private static Long wholeNumber(JsonNode node) {
+        return node.isNumber() ? node.decimalValue().longValue() : null;
+    }
+
+    private static Object orUnknown(Object value) {
+        return value == null ? "?" : value;
     }
 
     private static long millisSince(long start) {

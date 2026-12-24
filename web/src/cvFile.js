@@ -9,12 +9,12 @@ const NO_TEXT = `No text was found in this file. ${PASTE}`
 export class FileProblem extends Error {}
 
 const DOCX = {
-  read: async (bytes) => (await import('./readDocx.js')).readDocx(bytes),
+  load: async () => (await import('./readDocx.js')).readDocx,
   noText: NO_TEXT,
   check: 'Check the text below before you submit it, as the layout is lost.',
 }
 const PDF = {
-  read: async (bytes) => (await import('./readPdf.js')).readPdf(bytes, MAX_PAGES),
+  load: async () => (await import('./readPdf.js')).readPdf,
   noText: `No text was found in this PDF. It may be a scan, which is a picture of the text. ${PASTE}`,
   check: 'Check the text below before you submit it. Text from a PDF can come out jumbled, above all from columns.',
 }
@@ -39,13 +39,22 @@ export async function readCvFile(file) {
     throw new FileProblem(`This file is over 10 MB, which is too big to read. ${PASTE}`)
   }
 
+  let read
+  try {
+    read = await type.load()
+  } catch {
+    // Offline, or the site has been updated since the page was opened.
+    throw new FileProblem(
+      "The part of this page that reads files couldn't be loaded. Check your connection, reload the page and try again, or paste your CV instead.",
+    )
+  }
   let text
   try {
-    text = await type.read(new Uint8Array(await file.arrayBuffer()))
+    text = await read(new Uint8Array(await file.arrayBuffer()), MAX_PAGES)
   } catch {
     // Not logged: the error could quote the file.
     throw new FileProblem(
-      `This file couldn't be read. It may be damaged or protected with a password. Try saving it again, or paste your CV instead.`,
+      "This file couldn't be read. It may be damaged or protected with a password. Try saving it again, or paste your CV instead.",
     )
   }
   if (text === null) {

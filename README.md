@@ -4,7 +4,7 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 ## Status
 
-Early development. So far there is a Spring Boot backend with a health check; CV tailoring is not built yet.
+Early development. So far there is a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. No AI is connected yet, so it returns your CV unchanged.
 
 ## Run it
 
@@ -18,7 +18,11 @@ Then, in another terminal:
 
 ```bash
 curl http://localhost:8080/api/health   # {"status":"ok"}
+curl http://localhost:8080/api/tailor -H 'Content-Type: application/json' \
+  -d '{"cv": "Helped maintain Java services", "advert": "Java developer"}'
 ```
+
+The [response format](docs/architecture.md#api) is described in the plan.
 
 ## Test it
 

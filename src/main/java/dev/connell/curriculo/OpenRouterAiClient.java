@@ -23,9 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -114,7 +112,7 @@ class OpenRouterAiClient implements AiClient {
         HttpResponse<String> response;
         try {
             response = send(model, body(model, prompt, request), start);
-        } catch (ResponseStatusException e) {
+        } catch (AiException e) {
             // No answer, so what it used isn't known.
             onUsage.accept(new RunDetails.Call(promptVersion, model, null, null, null, millisSince(start)));
             throw e;
@@ -198,16 +196,16 @@ class OpenRouterAiClient implements AiClient {
     }
 
     /** 402 is out of credit. 403 is a spent budget, but can mean other things too. */
-    private static ResponseStatusException error(int status, JsonNode error) {
+    private static AiException error(int status, JsonNode error) {
         var message = error.path("message").asString("").toLowerCase();
         if (status == 402 || status == 403 && (message.contains("limit") || message.contains("budget"))) {
-            return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI budget is used up");
+            return new AiException(AiException.Reason.BUDGET_SPENT);
         }
         return providerError();
     }
 
-    private static ResponseStatusException providerError() {
-        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
+    private static AiException providerError() {
+        return new AiException(AiException.Reason.UNAVAILABLE);
     }
 
     /** Models sometimes wrap JSON in a Markdown code block, despite being asked not to. */

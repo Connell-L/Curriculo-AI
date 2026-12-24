@@ -5,9 +5,7 @@ import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Returns replies saved by record mode. It never uses the network, so it needs no key and costs nothing. */
 @Component
@@ -42,10 +40,6 @@ class ReplayAiClient implements AiClient {
         var reply = recordings.find(model, promptVersion, request);
         runDetails.add(new RunDetails.Call(promptVersion, model, null, null, BigDecimal.ZERO,
                 Duration.ofNanos(System.nanoTime() - start).toMillis()));
-        // Not a 502, which would be retried.
-        return reply
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "No saved response for this CV, advert, model and prompt. "
-                                + "Send the same request with AI_MODE=record first."));
+        return reply.orElseThrow(() -> new AiException(AiException.Reason.NOT_RECORDED));
     }
 }

@@ -2,6 +2,7 @@ package dev.connell.curriculo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,6 +17,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -93,7 +95,11 @@ class FakeScenarioTest {
         void returns502WithoutLoggingTheCv(CapturedOutput output) throws Exception {
             tailor(mvc)
                     .andExpect(status().isBadGateway())
-                    .andExpect(jsonPath("$.detail").value("The AI returned an invalid response"));
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(content().json("""
+                            {"title": "Bad Gateway", "status": 502,
+                             "detail": "The AI returned an invalid response"}
+                            """, JsonCompareMode.STRICT));
 
             assertThat(output).doesNotContain("Helped maintain");
         }
@@ -111,7 +117,11 @@ class FakeScenarioTest {
         void returns502() throws Exception {
             tailor(mvc)
                     .andExpect(status().isBadGateway())
-                    .andExpect(jsonPath("$.detail").value("The AI provider returned an error"));
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(content().json("""
+                            {"title": "Bad Gateway", "status": 502,
+                             "detail": "The AI provider returned an error"}
+                            """, JsonCompareMode.STRICT));
         }
     }
 
@@ -127,7 +137,11 @@ class FakeScenarioTest {
         void returns503() throws Exception {
             tailor(mvc)
                     .andExpect(status().isServiceUnavailable())
-                    .andExpect(jsonPath("$.detail").value("The AI budget is used up"));
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(content().json("""
+                            {"title": "Service Unavailable", "status": 503,
+                             "detail": "The AI budget is used up"}
+                            """, JsonCompareMode.STRICT));
         }
     }
 

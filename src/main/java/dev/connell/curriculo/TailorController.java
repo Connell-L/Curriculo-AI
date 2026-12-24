@@ -35,9 +35,19 @@ public class TailorController {
         runDetails.start();
         try {
             return tailor.tailor(request);
+        } catch (AiException e) {
+            throw new ResponseStatusException(status(e.reason()), e.getMessage());
         } finally {
             runDetails.finish().ifPresent(details -> response.setHeader(RunDetails.HEADER, details));
         }
+    }
+
+    private static HttpStatus status(AiException.Reason reason) {
+        return switch (reason) {
+            case UNAVAILABLE, INVALID_REPLY -> HttpStatus.BAD_GATEWAY;
+            case BUDGET_SPENT -> HttpStatus.SERVICE_UNAVAILABLE;
+            case NOT_RECORDED -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 
     // Checked by hand: Spring's @Valid errors log the rejected value, and CVs must not be logged.

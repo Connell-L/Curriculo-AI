@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.ClassPathResource;
@@ -58,8 +59,9 @@ class OpenRouterAiClient implements AiClient {
     private final Recordings recordings;
     private final boolean record;
 
-    // For the test harness only. The app routes to any qualifying provider and only logs usage.
+    // For the test harness only. The app routes to any qualifying provider.
     String provider = "";
+    // In the app, each call's cost counts towards the daily budget. The harness replaces this.
     Consumer<Usage> onUsage = usage -> {};
 
     /** What one answered call used. The cost is null if the response didn't say. */
@@ -88,6 +90,11 @@ class OpenRouterAiClient implements AiClient {
         this.checkPrompt = new ClassPathResource(CHECK_PROMPT).getContentAsString(StandardCharsets.UTF_8);
         this.recordings = recordings;
         this.record = mode.equalsIgnoreCase("record");
+    }
+
+    @Autowired
+    void countCosts(Limits limits) {
+        onUsage = usage -> limits.spend(usage.cost());
     }
 
     @Override

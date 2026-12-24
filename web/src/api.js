@@ -2,18 +2,20 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 const MESSAGES = {
-  429: "You've reached today's limit. Please try again tomorrow.",
+  429: "You've reached today's limit of 3 CVs. Please try again after midnight UTC.",
   502: 'Tailoring failed. Please try again.',
-  503: "The AI budget is used up, so tailoring isn't available at the moment. Please try again later.",
+  503: "This demo has reached its AI budget or daily limit, so it can't tailor CVs at the moment. The saved sample below shows what a result looks like.",
 }
 const UNEXPECTED = 'Something went wrong. Please try again.'
 
-/** Starts the backend if the free host has put it to sleep. */
+/** Starts the backend if the free host has put it to sleep, and returns its AI mode, or null. */
 export async function wakeBackend() {
   try {
-    await fetch(`${API_URL}/api/health`)
+    const response = await fetch(`${API_URL}/api/health`)
+    return (await response.json()).ai ?? null
   } catch {
     // Nothing to tell the user: tailoring reports its own errors.
+    return null
   }
 }
 

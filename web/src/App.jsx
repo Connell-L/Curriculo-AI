@@ -13,9 +13,10 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [aiMode, setAiMode] = useState(null)
 
   useEffect(() => {
-    wakeBackend()
+    wakeBackend().then(setAiMode)
   }, [])
 
   const ready =
@@ -39,7 +40,8 @@ export default function App() {
     <main>
       <h1>Curriculo-AI</h1>
       <p>Tailor your CV to a job advert.</p>
-      <p className="notice">Results are samples: no AI is connected yet, so your CV comes back unchanged.</p>
+      <PrivacyNotice aiMode={aiMode} />
+      <p>You can send up to 3 CVs a day (days start at midnight UTC), including ones that fail.</p>
 
       <form onSubmit={submit}>
         <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH} />
@@ -58,6 +60,33 @@ export default function App() {
       {result && <Result title="Your tailored CV" result={result} />}
       {!result && !loading && <Sample />}
     </main>
+  )
+}
+
+// What happens to the user's text, told before they submit it. Until the backend has said which mode
+// it is in, the wording has to be true in every mode.
+function PrivacyNotice({ aiMode }) {
+  if (aiMode === 'live' || aiMode === 'record') {
+    return (
+      <p className="notice">
+        When you submit, your CV and job advert are sent to OpenRouter and an AI provider. The demo only asks for
+        providers that don&apos;t train on your text or keep it.
+      </p>
+    )
+  }
+  if (aiMode === 'fake' || aiMode === 'replay') {
+    return (
+      <p className="notice">
+        Results are samples: no AI is connected, so your text goes to this demo&apos;s server but not to an AI
+        provider.{aiMode === 'fake' && ' Your CV comes back unchanged.'}
+      </p>
+    )
+  }
+  return (
+    <p className="notice">
+      Your CV and job advert go to this demo&apos;s server. If AI is connected, it sends them on to OpenRouter and an AI
+      provider.
+    </p>
   )
 }
 

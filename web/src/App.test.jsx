@@ -83,6 +83,26 @@ test('shows the limits and only allows input within them', () => {
   expect(submitButton().disabled).toBe(true)
 })
 
+test.each([
+  ['live', 'sent to OpenRouter and an AI provider'],
+  ['fake', 'not to an AI provider. Your CV comes back unchanged'],
+  [undefined, 'If AI is connected, it sends them on to OpenRouter and an AI provider'],
+])('says where the text goes before submitting (%s mode)', async (ai, notice) => {
+  const health = vi.fn().mockResolvedValue(respond(200, { status: 'ok', ai }))
+  await act(async () => renderWithFetch(vi.fn(), health))
+
+  expect(document.querySelector('.notice').textContent).toContain(notice)
+})
+
+test('offers the saved sample when the budget is used up', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(503, {})))
+
+  await submit()
+
+  expect(screen.getByRole('alert').textContent).toContain('The saved sample below')
+  expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
+})
+
 test('sends the input and shows the result, requirements and gaps', async () => {
   const fetch = vi.fn().mockResolvedValue(respond(200, reply))
   renderWithFetch(fetch)
@@ -132,7 +152,7 @@ test.each([
   [400, { detail: 'cv is required' }, 'cv is required'],
   [429, {}, "You've reached today's limit"],
   [502, {}, 'Tailoring failed'],
-  [503, {}, 'The AI budget is used up'],
+  [503, {}, 'reached its AI budget or daily limit'],
   [500, {}, 'Something went wrong'],
 ])('explains a %i response', async (status, body, message) => {
   renderWithFetch(vi.fn().mockResolvedValue(respond(status, body)))

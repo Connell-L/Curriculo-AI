@@ -8,5 +8,8 @@ services:
     envVars:
       - key: AI_MODE
         value: fake
+      # Cloudflare, in front of Render, sets this to the visitor's address. See README.md before going live.
+      - key: LIMITS_CLIENT_IP_HEADER
+        value: CF-Connecting-IP
       - key: ALLOWED_ORIGIN
         value: https://connell-l.github.io

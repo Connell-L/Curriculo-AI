@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -21,6 +22,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.sun.net.httpserver.HttpServer;
@@ -89,6 +91,20 @@ class OpenRouterAiClientTest {
                 .doesNotContain("Sam Example", "PhD");
         var user = body.path("messages").path(1);
         assertThat(json.readValue(user.path("content").asString(), TailorRequest.class)).isEqualTo(REQUEST);
+    }
+
+    @Test
+    void countsTheReportedCostTowardsTheDailyBudget() throws IOException {
+        response = completion("{}");
+        var limits = new Limits(3, 80, new BigDecimal("0.000033"), "");
+        var client = client(Duration.ofSeconds(5));
+        client.countCosts(limits);
+
+        client.tailor(REQUEST);
+
+        assertThatThrownBy(() -> limits.admit(new MockHttpServletRequest()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
     @Test

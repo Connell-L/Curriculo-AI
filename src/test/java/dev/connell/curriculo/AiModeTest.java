@@ -13,7 +13,16 @@ class AiModeTest {
     void wontStartInAnUnsupportedMode() {
         var app = new SpringApplicationBuilder(CurriculoApplication.class).web(WebApplicationType.NONE);
 
-        assertThatThrownBy(() -> app.run("--ai.mode=live"))
+        assertThatThrownBy(() -> app.run("--ai.mode=record"))
                 .hasStackTraceContaining(AiClient.class.getName());
+    }
+
+    @Test
+    void wontStartLiveWithoutAKey() {
+        var app = new SpringApplicationBuilder(CurriculoApplication.class).web(WebApplicationType.NONE);
+
+        // The blank argument also hides any real key in the environment.
+        assertThatThrownBy(() -> app.run("--ai.mode=live", "--openrouter.api.key="))
+                .hasStackTraceContaining("needs the OPENROUTER_API_KEY environment variable");
     }
 }

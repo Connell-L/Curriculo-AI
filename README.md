@@ -4,7 +4,7 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 ## Status
 
-Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. No AI is connected yet: it runs in fake mode, which returns your CV unchanged.
+Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live mode calls OpenRouter, but hasn't had a real run yet.
 
 ## Run it
 
@@ -39,6 +39,22 @@ To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `inva
 ```bash
 AI_FAKE_SCENARIO=false-claim ./mvnw spring-boot:run
 ```
+
+## Live mode
+
+Live mode sends the CV and advert to [OpenRouter](https://openrouter.ai) and costs money. Use a dev key with its own small spending limit, and made-up CVs while developing.
+
+```bash
+AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `AI_MODEL` | `anthropic/claude-haiku-5.5` | The OpenRouter model ID |
+| `AI_MAX_OUTPUT_TOKENS` | `12000` | Output token cap for each call, thinking included |
+| `AI_TIMEOUT` | `90s` | Longest wait for each call |
+
+Each call logs the model, status, tokens, cost and time, never the CV or advert. A failed call or invalid reply is retried once, so one request makes two paid calls at most. The prompt is in [`src/main/resources/prompts`](src/main/resources/prompts).
 
 ## Deployment
 

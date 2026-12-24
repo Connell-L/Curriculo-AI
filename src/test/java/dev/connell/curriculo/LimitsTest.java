@@ -34,8 +34,11 @@ class LimitsTest {
 
         @Test
         void allowsThreeCvsThenReturns429WhateverXForwardedForSays() throws Exception {
-            // Rejected input doesn't count.
+            // Rejected input doesn't count, and nor does a body that is too large.
             assertThat(status("203.0.113.1", "1", "")).isEqualTo(400);
+            for (int i = 0; i < 4; i++) {
+                assertThat(status("203.0.113.1", "1", "a".repeat(BodyLimitFilter.MAX_BYTES))).isEqualTo(413);
+            }
             for (int i = 0; i < 3; i++) {
                 assertThat(status("203.0.113.1", "198.51.100." + i, "Java developer")).isEqualTo(200);
             }

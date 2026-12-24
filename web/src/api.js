@@ -2,6 +2,7 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 const MESSAGES = {
+  413: 'Your CV and job advert are too large to send. Shorten them and try again.',
   429: "You've reached today's limit of 3 CVs. Please try again after midnight UTC.",
   502: 'Tailoring failed. Please try again.',
   503: "This demo has reached its AI budget or daily limit, so it can't tailor CVs at the moment. The saved sample below shows what a result looks like.",

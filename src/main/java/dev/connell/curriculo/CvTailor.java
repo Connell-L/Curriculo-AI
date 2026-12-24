@@ -1,5 +1,6 @@
 package dev.connell.curriculo;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -30,7 +31,7 @@ public class CvTailor {
 
     /** Tailors the CV, then checks the result: first in code, then with a second AI call. */
     public TailorResponse tailor(TailorRequest request) {
-        var tailored = retryOnce(() -> read(ai.tailor(request), TailorResponse.class));
+        var tailored = retryOnce(() -> readCv(ai.tailor(request)));
         // Not checked by AI yet, whatever the reply claims.
         var checked = ClaimChecker.check(request.cv(), new TailorResponse(tailored.sections(),
                 tailored.matched(), tailored.gaps(), tailored.flags(), false));
@@ -47,6 +48,17 @@ public class CvTailor {
             }
             return attempt.get();
         }
+    }
+
+    /** Part IDs must be unique, or accepting one part would accept another, and flags must point to a part. */
+    private TailorResponse readCv(String reply) {
+        var response = read(reply, TailorResponse.class);
+        var ids = new HashSet<String>();
+        if (!parts(response).allMatch(part -> ids.add(part.id()))
+                || !response.flags().stream().allMatch(flag -> ids.contains(flag.partId()))) {
+            throw invalidReply();
+        }
+        return response;
     }
 
     private <T> T read(String reply, Class<T> type) {

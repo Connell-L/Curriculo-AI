@@ -23,7 +23,7 @@ public class CvTailor {
         try {
             var response = json.readValue(reply, TailorResponse.class);
             if (response != null) {
-                return response;
+                return ClaimChecker.check(request.cv(), response);
             }
         } catch (JacksonException e) {
             // Dropped, not logged: its message can quote the reply, which contains the CV.

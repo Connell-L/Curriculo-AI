@@ -38,7 +38,9 @@ flowchart LR
 
 1. **Validate, in code.** Reject empty input, a CV over 12,000 characters or an advert over 8,000.
 2. **Tailor, AI call 1.** Send the CV and advert, and get back JSON: the CV split into labelled parts, the requirements found, and any gaps.
-3. **Check, in code.** Every number, date, employer and qualification in the result must appear in the original CV. The same date in another format counts as a match, such as "Jan 2020" and "01/2020". The original wording given for each part must also appear in the CV. This is free.
+3. **Check, in code.** Every number, date, employer and qualification in the result must appear in the original CV. The same date in another format counts as a match, such as "Jan 2020" and "01/2020". The original wording given for each part must also appear in the CV. This is free. A part whose original isn't found has it blanked, so it is treated as having no matching original.
+   - Numbers and dates are matched against the whole CV, so a figure or date moved from one job to another isn't caught.
+   - Employers and qualifications are matched in their own fields. Other lines are only checked for common qualification words, such as MSc or "certified".
 4. **Check, AI call 2.** A cheap model looks for reworded or exaggerated claims that code can't catch.
 5. **Return** the labelled parts, with flags and gaps. A flagged part keeps its original wording until the user accepts the AI's version.
 

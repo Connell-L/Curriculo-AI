@@ -2,7 +2,21 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
-GlobalWorkerOptions.workerSrc = workerUrl
+// A worker started from its file takes its rules from that file's HTTP headers, not from the page's content
+// security policy, and GitHub Pages sends none. One started from a blob: URL takes the page's policy, so
+// PDF.js can't connect anywhere the page can't. The blob holds the code itself, because importing the file
+// from it would mean allowing workers from files too. The development server has no policy, and it adds
+// imports to the file, which wouldn't work from a blob.
+GlobalWorkerOptions.workerSrc = import.meta.env.PROD ? await workerFromBlob() : workerUrl
+
+// Fetched as this module loads, so that a failure doesn't read as a bad PDF.
+async function workerFromBlob() {
+  const response = await fetch(workerUrl)
+  if (!response.ok) {
+    throw new Error('The PDF worker could not be loaded')
+  }
+  return URL.createObjectURL(new Blob([await response.text()], { type: 'text/javascript' }))
+}
 
 /** The text of a PDF, or null if it has more than `maxPages` pages. Throws if it can't be read. */
 export async function readPdf(bytes, maxPages) {

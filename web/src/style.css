@@ -82,7 +82,7 @@ h2:focus {
   outline: none;
 }
 
-:is(a, button, textarea, .table):focus-visible {
+:is(a, button, input, textarea, .table):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -139,6 +139,8 @@ form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1.5rem;
+  /* Keeps the two boxes level, as only one has a file button above it. */
+  align-items: end;
 }
 
 label {
@@ -146,6 +148,42 @@ label {
   margin-bottom: 0.5rem;
   font-size: 1.125rem;
   font-weight: 600;
+}
+
+.cv-file {
+  margin-bottom: 1rem;
+}
+
+.cv-file label {
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+}
+
+.cv-file input {
+  max-width: 100%;
+  font: inherit;
+}
+
+.cv-file input::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cv-file p:empty {
+  display: none;
+}
+
+.file-message {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
 }
 
 textarea {
@@ -162,12 +200,14 @@ textarea {
 }
 
 .count,
+.hint,
 .error,
 .small-print {
   font-size: 0.875rem;
 }
 
 .count,
+.hint,
 .small-print {
   color: var(--muted);
 }

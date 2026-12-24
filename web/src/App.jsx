@@ -1,15 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { tailorCv, wakeBackend } from './api.js'
+import CvFile from './CvFile.jsx'
+import { MAX_ADVERT_LENGTH, MAX_CV_LENGTH } from './limits.js'
 import { markClaims } from './markClaims.js'
 import PrintedCv from './PrintedCv.jsx'
 import RunDetails from './RunDetails.jsx'
 import { toPlainText } from './plainText.js'
 import sample from './sample.json'
-
-// The same limits as TailorController.
-export const MAX_CV_LENGTH = 12_000
-export const MAX_ADVERT_LENGTH = 8_000
 
 export default function App() {
   const [cv, setCv] = useState('')
@@ -78,7 +76,9 @@ export default function App() {
             )}
             <form onSubmit={submit}>
               <div className="fields">
-                <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH} />
+                <TextField label="Your CV" value={cv} onChange={setCv} max={MAX_CV_LENGTH}>
+                  <CvFile onText={setCv} />
+                </TextField>
                 <TextField label="Job advert" value={advert} onChange={setAdvert} max={MAX_ADVERT_LENGTH} />
               </div>
               <div className="submit">
@@ -134,12 +134,13 @@ function PrivacyNotice({ aiMode }) {
 }
 
 // No maxLength on the textarea: it would silently cut off pasted text.
-function TextField({ label, value, onChange, max }) {
+function TextField({ label, value, onChange, max, children }) {
   const id = label.toLowerCase().replaceAll(' ', '-')
   const tooLong = value.length > max
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
+      {children}
       <textarea
         id={id}
         rows="16"

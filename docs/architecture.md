@@ -9,7 +9,7 @@ Status: a plan, partly built. See the [build order](#build-order).
 - Let models and prompts be compared using evidence.
 - Run fully on a laptop with no API key and no cost.
 
-Not in the first version: accounts, saved CVs, PDF or Word upload, payments.
+Not in the first version: accounts, saved CVs, PDF upload, payments.
 
 ## Overview
 
@@ -394,6 +394,8 @@ Unconfirmed:
 | 3. Claim checks and harness | Model chosen on evidence | About $2.25 for one Haiku and one Sonnet run, plus Haiku tuning; about $6 more if Opus is needed |
 | 4. Limits and privacy notice, then switch to `live` | Public demo with real AI | Up to the $5 limit |
 | 5. PDF and Word upload, PDF export | Easier to use | No extra AI calls |
+
+Word upload is built: the browser unpacks the `.docx` with [fflate](https://github.com/101arrowz/fflate) and puts its text in the CV box, for the user to check. The file never leaves their computer. It reads page headers, where CVs often keep contact details, but not footers, comments or pictures.
 
 PDF export is built: the page has a print layout, and the browser saves it as a PDF. This keeps the text selectable, works for any alphabet and needs no library or server work.
 

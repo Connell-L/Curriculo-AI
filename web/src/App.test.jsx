@@ -39,8 +39,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function respond(status, body) {
-  return new Response(JSON.stringify(body), { status })
+function respond(status, body, headers) {
+  return new Response(JSON.stringify(body), { status, headers })
 }
 
 function type(label, value) {
@@ -357,4 +357,51 @@ test('keeps the sample if waking the backend and tailoring fail', async () => {
 
   expect(screen.getByRole('alert').textContent).toContain("Couldn't reach the server")
   expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
+})
+
+const call = (prompt, inputTokens, outputTokens, costUsd, timeMs) => ({
+  prompt,
+  model: 'example/model',
+  inputTokens,
+  outputTokens,
+  costUsd,
+  timeMs,
+})
+const rows = () =>
+  [...document.querySelectorAll('.run-details tr')].slice(1).map((row) => [...row.cells].map((cell) => cell.textContent))
+
+test('shows what every call used, including a retry, only if the backend sends it', async () => {
+  const calls = [
+    call('tailor-v1', null, null, null, 90_000),
+    call('tailor-v1', 3000, 3500, 0.002055, 12_300),
+    call('check-v1', 3000, 1000, 0.0008, 4000),
+  ]
+  const headers = { 'X-Run-Details': JSON.stringify({ mode: 'live', calls }) }
+  const fetch = vi.fn().mockResolvedValueOnce(respond(200, reply, headers)).mockResolvedValueOnce(respond(200, reply))
+  renderWithFetch(fetch)
+
+  await submit()
+  expect(screen.getByText(/Mode: live/)).toBeTruthy()
+  expect(rows()).toEqual([
+    ['tailor-v1', 'example/model', '?', '?', '90.0s', '?'],
+    ['tailor-v1 (retry)', 'example/model', '3,000', '3,500', '12.3s', '$0.002055'],
+    ['check-v1', 'example/model', '3,000', '1,000', '4.0s', '$0.0008'],
+    ['Total', '', 'at least 6,000', 'at least 4,500', '106.3s', 'at least $0.002855'],
+  ])
+
+  fireEvent.click(button('Tailor another CV'))
+  await submit()
+  expect(screen.queryByText('Run details')).toBeNull()
+})
+
+test('shows what a failed run used', async () => {
+  const calls = [call('tailor', null, null, 0, 0), call('tailor', null, null, 0, 0)]
+  const headers = { 'X-Run-Details': JSON.stringify({ mode: 'fake', calls }) }
+  renderWithFetch(vi.fn().mockResolvedValue(respond(502, {}, headers)))
+
+  await submit()
+
+  expect(screen.getByRole('alert').textContent).toContain('Tailoring failed')
+  expect(rows()).toHaveLength(3)
+  expect(rows()[2]).toEqual(['Total', '', 'none', 'none', '0.0s', '$0'])
 })

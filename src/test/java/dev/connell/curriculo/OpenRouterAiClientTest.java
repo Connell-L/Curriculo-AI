@@ -98,13 +98,39 @@ class OpenRouterAiClientTest {
         response = completion("{}");
         var limits = new Limits(3, 80, new BigDecimal("0.000033"), "");
         var client = client(Duration.ofSeconds(5));
-        client.countCosts(limits);
+        client.countCosts(limits, runDetails());
 
         client.tailor(REQUEST);
 
         assertThatThrownBy(() -> limits.admit(new MockHttpServletRequest()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+    }
+
+    @Test
+    void reportsWhatEachCallUsedIncludingOneThatTimedOut() throws IOException {
+        response = completion("{}");
+        var runDetails = runDetails();
+        runDetails.start();
+        var client = client(Duration.ofMillis(500));
+        client.countCosts(new Limits(3, 80, BigDecimal.ONE, ""), runDetails);
+
+        client.tailor(REQUEST);
+        delayMillis = 2_000;
+        assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(ResponseStatusException.class);
+
+        var run = json.readTree(runDetails.finish().orElseThrow());
+        assertThat(run.path("mode").asString()).isEqualTo("live");
+        assertThat(run.path("calls").size()).isEqualTo(2);
+        var answered = run.path("calls").path(0);
+        assertThat(answered.path("prompt").asString()).isEqualTo("tailor-v1");
+        assertThat(answered.path("model").asString()).isEqualTo("example/model");
+        assertThat(answered.path("inputTokens").asLong()).isEqualTo(11);
+        assertThat(answered.path("outputTokens").asLong()).isEqualTo(22);
+        assertThat(answered.path("costUsd").decimalValue()).isEqualByComparingTo("0.000033");
+        var timedOut = run.path("calls").path(1);
+        assertThat(timedOut.path("costUsd").isNull()).isTrue();
+        assertThat(timedOut.path("timeMs").asLong()).isGreaterThanOrEqualTo(500);
     }
 
     @Test
@@ -157,7 +183,7 @@ class OpenRouterAiClientTest {
         client("record", Duration.ofSeconds(5)).tailor(REQUEST);
         server.stop(0);
 
-        var replay = new ReplayAiClient(recordings(), "example/model", "example/check-model");
+        var replay = new ReplayAiClient(recordings(), runDetails(), "example/model", "example/check-model");
 
         assertThat(replay.tailor(REQUEST)).isEqualTo("{\"reply\": 1}");
     }
@@ -178,7 +204,7 @@ class OpenRouterAiClientTest {
         assertThat(json.readValue(body.path("messages").path(1).path("content").asString(), CheckRequest.class))
                 .isEqualTo(request);
         server.stop(0);
-        var replay = new ReplayAiClient(recordings(), "example/model", "example/check-model");
+        var replay = new ReplayAiClient(recordings(), runDetails(), "example/model", "example/check-model");
         assertThat(replay.check(request)).isEqualTo("{\"flags\": []}");
     }
 
@@ -199,6 +225,10 @@ class OpenRouterAiClientTest {
 
         assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(ResponseStatusException.class);
         assertThat(directory).isEmptyDirectory();
+    }
+
+    private RunDetails runDetails() {
+        return new RunDetails(json, true, "live");
     }
 
     private Recordings recordings() {

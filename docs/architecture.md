@@ -152,7 +152,7 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 In dev, the app will also:
 
 - let `fake` mode simulate a slow reply, an invented claim, invalid JSON, a provider error and an exhausted budget, chosen with `AI_FAKE_SCENARIO` (`slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`), or a failed AI check (`check-failed`)
-- show the mode, model, tokens, time and cost of each run on the page
+- show the mode, model, tokens, time and cost of each run on the page, if `AI_RUN_DETAILS` is `true`. They are sent in an `X-Run-Details` response header, so failed runs have them too, and the public page can't read it
 - allow the model to be changed with `AI_MODEL`
 
 Saved responses are keyed by model, prompt version and input. Only made-up CVs may be recorded, because the files are committed to a public repository.

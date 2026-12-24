@@ -19,7 +19,10 @@ export async function wakeBackend() {
   }
 }
 
-/** Returns the labelled CV, or throws an Error whose message can be shown to the user. */
+/**
+ * Returns the labelled CV as `result`, or throws an Error whose message can be shown to the user. Both
+ * have a `run`, which is null unless the backend was started with AI_RUN_DETAILS=true.
+ */
 export async function tailorCv(cv, advert) {
   let response
   try {
@@ -33,11 +36,20 @@ export async function tailorCv(cv, advert) {
   }
   const body = await response.json().catch(() => null)
   if (response.ok && body) {
-    return body
+    return { result: body, run: runDetails(response) }
   }
   // A 400 says which input was wrong.
-  if (response.status === 400) {
-    throw new Error(body?.detail ?? 'Check your CV and advert, then try again.')
-  }
-  throw new Error(MESSAGES[response.status] ?? UNEXPECTED)
+  const error = new Error(
+    response.status === 400
+      ? (body?.detail ?? 'Check your CV and advert, then try again.')
+      : (MESSAGES[response.status] ?? UNEXPECTED),
+  )
+  error.run = runDetails(response)
+  throw error
+}
+
+// A failed run can cost money too, so this is in a header, which every response can have.
+function runDetails(response) {
+  const header = response.headers.get('X-Run-Details')
+  return header && JSON.parse(header)
 }

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { tailorCv, wakeBackend } from './api.js'
 import { markClaims } from './markClaims.js'
 import PrintedCv from './PrintedCv.jsx'
+import RunDetails from './RunDetails.jsx'
 import { toPlainText } from './plainText.js'
 import sample from './sample.json'
 
@@ -18,6 +19,8 @@ export default function App() {
   // Going back to the form keeps the result, as each visitor only gets a few a day.
   const [showResult, setShowResult] = useState(false)
   const [error, setError] = useState('')
+  // Development only: null unless the backend sends it.
+  const [run, setRun] = useState(null)
   const [aiMode, setAiMode] = useState(null)
 
   useEffect(() => {
@@ -32,12 +35,16 @@ export default function App() {
     setLoading(true)
     setResult(null)
     setError('')
+    setRun(null)
     try {
-      setResult(await tailorCv(cv, advert))
+      const reply = await tailorCv(cv, advert)
+      setResult(reply.result)
+      setRun(reply.run)
       setShowResult(true)
     } catch (e) {
       setShowResult(false)
       setError(e.message)
+      setRun(e.run ?? null)
     } finally {
       setLoading(false)
     }
@@ -93,6 +100,7 @@ export default function App() {
             <Result title="Your tailored CV" result={result} onStartAgain={() => setShowResult(false)} />
           </div>
         )}
+        {run && <RunDetails run={run} />}
       </main>
     </div>
   )

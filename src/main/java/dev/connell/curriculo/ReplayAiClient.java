@@ -1,5 +1,8 @@
 package dev.connell.curriculo;
 
+import java.math.BigDecimal;
+import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -12,12 +15,14 @@ import org.springframework.web.server.ResponseStatusException;
 class ReplayAiClient implements AiClient {
 
     private final Recordings recordings;
+    private final RunDetails runDetails;
     private final String model;
     private final String checkModel;
 
-    ReplayAiClient(Recordings recordings, @Value("${ai.model}") String model,
+    ReplayAiClient(Recordings recordings, RunDetails runDetails, @Value("${ai.model}") String model,
             @Value("${ai.check-model}") String checkModel) {
         this.recordings = recordings;
+        this.runDetails = runDetails;
         this.model = model;
         this.checkModel = checkModel;
     }
@@ -33,8 +38,12 @@ class ReplayAiClient implements AiClient {
     }
 
     private String saved(String model, String promptVersion, Object request) {
+        long start = System.nanoTime();
+        var reply = recordings.find(model, promptVersion, request);
+        runDetails.add(new RunDetails.Call(promptVersion, model, null, null, BigDecimal.ZERO,
+                Duration.ofNanos(System.nanoTime() - start).toMillis()));
         // Not a 502, which would be retried.
-        return recordings.find(model, promptVersion, request)
+        return reply
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "No saved response for this CV, advert, model and prompt. "
                                 + "Send the same request with AI_MODE=record first."));

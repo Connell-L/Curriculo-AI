@@ -205,9 +205,9 @@ public final class Harness {
             checkPrompt = text("prompts/" + settings.checkPrompt() + ".txt");
             judgePrompt = text("harness/" + JUDGE_VERSION + ".txt");
             client.onUsage = usage -> {
-                if (usage.cost() != null) {
+                if (usage.costUsd() != null) {
                     pricedCalls++;
-                    spent = spent.add(usage.cost());
+                    spent = spent.add(usage.costUsd());
                 }
             };
         }

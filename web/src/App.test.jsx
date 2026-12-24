@@ -337,6 +337,25 @@ test('shows the saved sample and wakes the backend without waiting for it', () =
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+test("highlights the sample's false claim", () => {
+  renderWithFetch(vi.fn())
+  expect(document.querySelector('.cv mark').textContent).toBe('leading a team of 5')
+})
+
+test('asks before the user leaves only once there is something to lose', async () => {
+  const leaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
+
+  expect(leaves()).toBe(true)
+  fireEvent.change(screen.getByLabelText('Job advert'), { target: { value: 'Java developer' } })
+  expect(leaves()).toBe(false)
+  fireEvent.change(screen.getByLabelText('Job advert'), { target: { value: '' } })
+  expect(leaves()).toBe(true)
+
+  await submit()
+  expect(leaves()).toBe(false)
+})
+
 test('replaces the sample with the result', async () => {
   const copy = stubClipboard()
   renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))

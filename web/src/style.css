@@ -139,8 +139,6 @@ form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1.5rem;
-  /* Keeps the two boxes level, as only one has a file button above it. */
-  align-items: end;
 }
 
 label {
@@ -151,7 +149,7 @@ label {
 }
 
 .cv-file {
-  margin-bottom: 1rem;
+  margin-top: 1rem;
 }
 
 .cv-file label {
@@ -203,6 +201,7 @@ textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
+  height: 22rem;
   padding: 1.25rem;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -210,6 +209,13 @@ textarea {
   color: var(--ink);
   font: 1rem/1.6 var(--serif);
   resize: vertical;
+}
+
+/* Where the two boxes are stacked, shorter ones keep the button and the sample in reach. */
+@media (max-width: 44rem) {
+  textarea {
+    height: 13rem;
+  }
 }
 
 .count,

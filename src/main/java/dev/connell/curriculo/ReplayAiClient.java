@@ -13,16 +13,28 @@ class ReplayAiClient implements AiClient {
 
     private final Recordings recordings;
     private final String model;
+    private final String checkModel;
 
-    ReplayAiClient(Recordings recordings, @Value("${ai.model}") String model) {
+    ReplayAiClient(Recordings recordings, @Value("${ai.model}") String model,
+            @Value("${ai.check-model}") String checkModel) {
         this.recordings = recordings;
         this.model = model;
+        this.checkModel = checkModel;
     }
 
     @Override
     public String tailor(TailorRequest request) {
+        return saved(model, OpenRouterAiClient.PROMPT_VERSION, request);
+    }
+
+    @Override
+    public String check(CheckRequest request) {
+        return saved(checkModel, OpenRouterAiClient.CHECK_PROMPT_VERSION, request);
+    }
+
+    private String saved(String model, String promptVersion, Object request) {
         // Not a 502, which would be retried.
-        return recordings.find(model, OpenRouterAiClient.PROMPT_VERSION, request)
+        return recordings.find(model, promptVersion, request)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "No saved response for this CV, advert, model and prompt. "
                                 + "Send the same request with AI_MODE=record first."));

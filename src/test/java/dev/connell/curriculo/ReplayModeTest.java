@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest(properties = {
         "ai.mode=replay",
         "ai.model=example/model",
+        "ai.check-model=example/check-model",
         "ai.recordings-dir=src/test/resources/recordings",
 })
 @AutoConfigureMockMvc
@@ -33,7 +34,9 @@ class ReplayModeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].entries[0].bullets[1].tailored")
                         .value("Helped to maintain Java services"))
-                .andExpect(jsonPath("$.gaps[0]").value("Kubernetes"));
+                .andExpect(jsonPath("$.gaps[0]").value("Kubernetes"))
+                .andExpect(jsonPath("$.flags[0].partId").value("p2"))
+                .andExpect(jsonPath("$.aiCheckCompleted").value(true));
     }
 
     @Test

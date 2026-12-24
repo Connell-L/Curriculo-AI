@@ -50,7 +50,7 @@ class TailorControllerTest {
                                "tailored": "Helped maintain Java services"}
                             ]
                           }]}],
-                          "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": false
+                          "matched": [], "gaps": [], "flags": [], "aiCheckCompleted": true
                         }
                         """, JsonCompareMode.STRICT));
     }

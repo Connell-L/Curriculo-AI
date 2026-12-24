@@ -37,6 +37,8 @@ class OpenRouterAiClient implements AiClient {
 
     static final String PROMPT_VERSION = "tailor-v1";
     static final String PROMPT = "prompts/" + PROMPT_VERSION + ".txt";
+    static final String CHECK_PROMPT_VERSION = "check-v1";
+    static final String CHECK_PROMPT = "prompts/" + CHECK_PROMPT_VERSION + ".txt";
 
     private static final Logger log = LoggerFactory.getLogger(OpenRouterAiClient.class);
 
@@ -45,9 +47,11 @@ class OpenRouterAiClient implements AiClient {
     private final URI url;
     private final String apiKey;
     private final String model;
+    private final String checkModel;
     private final int maxOutputTokens;
     private final Duration timeout;
     private final String prompt;
+    private final String checkPrompt;
     private final Recordings recordings;
     private final boolean record;
 
@@ -55,6 +59,7 @@ class OpenRouterAiClient implements AiClient {
             @Value("${openrouter.url}") URI url,
             @Value("${openrouter.api.key:}") String apiKey,
             @Value("${ai.model}") String model,
+            @Value("${ai.check-model}") String checkModel,
             @Value("${ai.max-output-tokens}") int maxOutputTokens,
             @Value("${ai.timeout}") Duration timeout,
             @Value("${ai.mode}") String mode,
@@ -66,22 +71,33 @@ class OpenRouterAiClient implements AiClient {
         this.url = url;
         this.apiKey = apiKey.strip();
         this.model = model;
+        this.checkModel = checkModel;
         this.maxOutputTokens = maxOutputTokens;
         this.timeout = timeout;
         this.prompt = new ClassPathResource(PROMPT).getContentAsString(StandardCharsets.UTF_8);
+        this.checkPrompt = new ClassPathResource(CHECK_PROMPT).getContentAsString(StandardCharsets.UTF_8);
         this.recordings = recordings;
         this.record = mode.equalsIgnoreCase("record");
     }
 
     @Override
     public String tailor(TailorRequest request) {
+        return call(model, prompt, PROMPT_VERSION, request);
+    }
+
+    @Override
+    public String check(CheckRequest request) {
+        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request);
+    }
+
+    private String call(String model, String prompt, String promptVersion, Object request) {
         long start = System.nanoTime();
-        var response = send(body(request), start);
+        var response = send(model, body(model, prompt, request), start);
         var body = parse(response.body());
         var usage = body.path("usage");
         // "?" means the response didn't say.
-        log.info("AI call: model={} status={} input_tokens={} output_tokens={} cost_usd={} time_ms={}",
-                model, response.statusCode(), number(usage.path("prompt_tokens")),
+        log.info("AI call: prompt={} model={} status={} input_tokens={} output_tokens={} cost_usd={} time_ms={}",
+                promptVersion, model, response.statusCode(), number(usage.path("prompt_tokens")),
                 number(usage.path("completion_tokens")), number(usage.path("cost")), millisSince(start));
 
         if (response.statusCode() != 200) {
@@ -93,13 +109,13 @@ class OpenRouterAiClient implements AiClient {
         }
         var reply = withoutCodeFence(content);
         if (record) {
-            recordings.save(model, PROMPT_VERSION, request, reply);
+            recordings.save(model, promptVersion, request, reply);
         }
         return reply;
     }
 
-    /** The CV and advert go in as JSON strings, so their text can't pass for part of the prompt. */
-    private String body(TailorRequest request) {
+    /** The user's text goes in as JSON strings, so it can't pass for part of the prompt. */
+    private String body(String model, String prompt, Object request) {
         return json.writeValueAsString(Map.of(
                 "model", model,
                 "messages", List.of(
@@ -111,7 +127,7 @@ class OpenRouterAiClient implements AiClient {
                 "provider", Map.of("data_collection", "deny", "zdr", true)));
     }
 
-    private HttpResponse<String> send(String body, long start) {
+    private HttpResponse<String> send(String model, String body, long start) {
         var request = HttpRequest.newBuilder(url)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")

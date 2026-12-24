@@ -41,7 +41,7 @@ flowchart LR
 3. **Check, in code.** Every number, date, employer and qualification in the result must appear in the original CV. The same date in another format counts as a match, such as "Jan 2020" and "01/2020". The original wording given for each part must also appear in the CV. This is free. A part whose original isn't found has it blanked, so it is treated as having no matching original.
    - Numbers and dates are matched against the whole CV, so a figure or date moved from one job to another isn't caught.
    - Employers and qualifications are matched in their own fields. Other lines are only checked for common qualification words, such as MSc or "certified".
-4. **Check, AI call 2.** A cheap model looks for reworded or exaggerated claims that code can't catch.
+4. **Check, AI call 2.** A cheap model reads the CV and the reworded parts, and flags exaggerated claims that code can't catch.
 5. **Return** the labelled parts, with flags and gaps. A flagged part keeps its original wording until the user accepts the AI's version.
 
 Extraction and rewriting share one call to save money. If the harness shows that splitting them improves quality, revisit this.
@@ -107,7 +107,7 @@ Response:
 - `matched` lists the advert's requirements that the CV meets, and `gaps` those it doesn't.
 - If `aiCheckCompleted` is `false`, the page warns that the CV was only partly checked.
 
-Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps` and `flags`, and `aiCheckCompleted` set to `false`.
+Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps` and `flags`. In fake mode the AI check finds nothing, so `aiCheckCompleted` is `true` unless the `check-failed` scenario is chosen.
 
 A 400 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
 
@@ -151,7 +151,7 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 
 In dev, the app will also:
 
-- let `fake` mode simulate a slow reply, an invented claim, invalid JSON, a provider error and an exhausted budget, chosen with `AI_FAKE_SCENARIO` (`slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`), and later a failed AI check
+- let `fake` mode simulate a slow reply, an invented claim, invalid JSON, a provider error and an exhausted budget, chosen with `AI_FAKE_SCENARIO` (`slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`), or a failed AI check (`check-failed`)
 - show the mode, model, tokens, time and cost of each run on the page
 - allow the model to be changed with `AI_MODEL`
 

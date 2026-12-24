@@ -1,0 +1,14 @@
+{
+  "note": "MADE UP. Written by hand for ReplayModeTest. Not a real recording of any model.",
+  "model": "example/check-model",
+  "promptVersion": "check-v1",
+  "cv": "Sam Example\nHelped maintain Java services",
+  "parts": [
+    {
+      "id": "p2",
+      "original": "Helped maintain Java services",
+      "tailored": "Helped to maintain Java services"
+    }
+  ],
+  "reply": "{\"flags\": [{\"partId\": \"p2\", \"claim\": \"Helped to maintain\", \"reason\": \"Made up for the test\"}]}"
+}

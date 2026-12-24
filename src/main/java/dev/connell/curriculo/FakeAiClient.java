@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class FakeAiClient implements AiClient {
 
     enum Scenario {
-        OK, SLOW, FALSE_CLAIM, INVALID_JSON, PROVIDER_ERROR, BUDGET_SPENT
+        OK, SLOW, FALSE_CLAIM, INVALID_JSON, PROVIDER_ERROR, BUDGET_SPENT, CHECK_FAILED
     }
 
     static final String FALSE_CLAIM = "leading a team of 5";
@@ -41,7 +41,8 @@ class FakeAiClient implements AiClient {
     @Override
     public String tailor(TailorRequest request) {
         return switch (scenario) {
-            case OK -> reply(request.cv(), false);
+            // Only the check fails in CHECK_FAILED.
+            case OK, CHECK_FAILED -> reply(request.cv(), false);
             case SLOW -> {
                 pause();
                 yield reply(request.cv(), false);
@@ -53,6 +54,15 @@ class FakeAiClient implements AiClient {
             case BUDGET_SPENT ->
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI budget is used up");
         };
+    }
+
+    /** Finds nothing to flag, unless the scenario is a failed check. */
+    @Override
+    public String check(CheckRequest request) {
+        if (scenario == Scenario.CHECK_FAILED) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
+        }
+        return json.writeValueAsString(new CheckReply(List.of()));
     }
 
     private String reply(String cv, boolean addFalseClaim) {

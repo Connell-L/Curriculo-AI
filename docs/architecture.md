@@ -233,6 +233,23 @@ Repeated harness runs on expensive models are likely to cost more than the live 
 
 Render's free service sleeps after 15 minutes idle, and waking it can take 30 seconds or more. To hide this, the page loads separately, shows a saved sample straight away and wakes the backend in the background.
 
+#### Measured in step 1
+
+Not deployed yet.
+
+| What | Result |
+|---|---|
+| Cold start: the first request after the service has slept | Waiting for Louise |
+| Memory use, idle and after a few requests (limit 512 MB, to confirm) | Waiting for Louise |
+| Render's free tier terms, read on [its own page](https://render.com/docs/free) | Waiting for Louise |
+
+A web search on 24 December 2026 reported that Render's docs say a free service sleeps after 15 minutes without traffic, takes up to about a minute to wake, and that a workspace gets 750 free hours a month. The page itself hasn't been read, and the search didn't confirm the memory limit.
+
+If the free tier isn't good enough:
+
+- **Too slow to wake, or short of memory:** first make the app lighter on the same host, for example by building it as a GraalVM native image. This is untested here.
+- **Still not good enough:** move the same `Dockerfile` to Google Cloud Run. It needs a billing account, and its free allowance and terms haven't been checked.
+
 ### Expected total
 
 | Stage | Monthly cost |

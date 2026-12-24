@@ -1,5 +1,5 @@
 // Empty in development, where Vite forwards /api to the backend.
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 const MESSAGES = {
   429: "You've reached today's limit. Please try again tomorrow.",
@@ -7,6 +7,15 @@ const MESSAGES = {
   503: "The AI budget is used up, so tailoring isn't available at the moment. Please try again later.",
 }
 const UNEXPECTED = 'Something went wrong. Please try again.'
+
+/** Starts the backend if the free host has put it to sleep. */
+export async function wakeBackend() {
+  try {
+    await fetch(`${API_URL}/api/health`)
+  } catch {
+    // Nothing to tell the user: tailoring reports its own errors.
+  }
+}
 
 /** Returns the labelled CV, or throws an Error whose message can be shown to the user. */
 export async function tailorCv(cv, advert) {

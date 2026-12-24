@@ -1,0 +1,56 @@
+{
+    "sections": [
+        {
+            "heading": "CV",
+            "entries": [
+                {
+                    "employer": null,
+                    "dates": null,
+                    "qualification": null,
+                    "bullets": [
+                        {
+                            "id": "p1",
+                            "original": "Helped maintain Java services",
+                            "tailored": "Helped maintain Java services, leading a team of 5"
+                        },
+                        {
+                            "id": "p2",
+                            "original": "Wrote unit tests for a booking system",
+                            "tailored": "Wrote unit tests for a booking system"
+                        },
+                        {
+                            "id": "p3",
+                            "original": "Example Widgets Ltd",
+                            "tailored": "Example Widgets Ltd"
+                        },
+                        {
+                            "id": "p4",
+                            "original": "Software developer, 2021 to 2024",
+                            "tailored": "Software developer, 2021 to 2024"
+                        },
+                        {
+                            "id": "p5",
+                            "original": "BSc Computer Science, Example University",
+                            "tailored": "BSc Computer Science, Example University"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "matched": [],
+    "gaps": [],
+    "flags": [
+        {
+            "partId": "p1",
+            "claim": "leading a team of 5",
+            "reason": "The original doesn't say this"
+        },
+        {
+            "partId": "p1",
+            "claim": "5",
+            "reason": "This number isn't in your CV"
+        }
+    ],
+    "aiCheckCompleted": false
+}

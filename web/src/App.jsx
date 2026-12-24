@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { tailorCv } from './api.js'
+import { tailorCv, wakeBackend } from './api.js'
 import { toPlainText } from './plainText.js'
+import sample from './sample.json'
 
 // The same limits as TailorController.
 export const MAX_CV_LENGTH = 12_000
@@ -12,6 +13,10 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    wakeBackend()
+  }, [])
 
   const ready =
     cv.trim() && advert.trim() && cv.length <= MAX_CV_LENGTH && advert.length <= MAX_ADVERT_LENGTH
@@ -50,7 +55,8 @@ export default function App() {
           {error}
         </p>
       )}
-      {result && <Result result={result} />}
+      {result && <Result title="Your tailored CV" result={result} />}
+      {!result && !loading && <Sample />}
     </main>
   )
 }
@@ -96,8 +102,21 @@ function Progress() {
   )
 }
 
+// Shown until there is a result, so there is something to see while the backend wakes.
+function Sample() {
+  return (
+    <>
+      <p className="notice">
+        Below is a saved sample for a made-up person, produced in fake mode. The added claim is planted, to show how
+        claims are flagged.
+      </p>
+      <Result title="Sample result" result={sample} isSample />
+    </>
+  )
+}
+
 // Everything from the server goes into the page as React text, never as HTML.
-function Result({ result }) {
+function Result({ title, result, isSample = false }) {
   // The IDs of the flagged parts where the user chose the AI's version, or chose to keep their own.
   const [decisions, setDecisions] = useState({})
   const [copyMessage, setCopyMessage] = useState('')
@@ -120,8 +139,8 @@ function Result({ result }) {
 
   return (
     <section aria-labelledby="result-heading">
-      <h2 id="result-heading">Your tailored CV</h2>
-      {!result.aiCheckCompleted && (
+      <h2 id="result-heading">{title}</h2>
+      {!result.aiCheckCompleted && !isSample && (
         <p className="warning" role="alert">
           This CV was only partly checked: the AI claim check didn&apos;t run. Read it carefully before you use it.
         </p>

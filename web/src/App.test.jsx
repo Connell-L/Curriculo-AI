@@ -55,8 +55,9 @@ async function submit() {
   await act(async () => fireEvent.click(submitButton()))
 }
 
-function renderWithFetch(fetch) {
-  vi.stubGlobal('fetch', fetch)
+// The wake-up call is answered separately, so that fetch only sees the tailoring calls.
+function renderWithFetch(fetch, health = vi.fn().mockResolvedValue(respond(200, { status: 'ok' }))) {
+  vi.stubGlobal('fetch', (url, options) => (url.endsWith('/api/health') ? health(url) : fetch(url, options)))
   render(<App />)
 }
 
@@ -241,4 +242,38 @@ test('warns only if the AI check did not run', async () => {
 
   await submit()
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('shows the saved sample and wakes the backend without waiting for it', () => {
+  const fetch = vi.fn()
+  const health = vi.fn(() => new Promise(() => {}))
+  renderWithFetch(fetch, health)
+
+  expect(health).toHaveBeenCalledWith('/api/health')
+  expect(fetch).not.toHaveBeenCalled()
+  expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
+  expect(preview()).toContain('Helped maintain Java services')
+  expect(preview()).not.toContain('leading a team of 5')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('replaces the sample with the result', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
+
+  fireEvent.click(button('Accept'))
+  await submit()
+
+  expect(screen.queryByRole('heading', { name: 'Sample result' })).toBeNull()
+  // A choice made in the sample doesn't carry over.
+  expect(preview()).toBe(expectedText)
+})
+
+test('keeps the sample if waking the backend and tailoring fail', async () => {
+  const unreachable = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+  renderWithFetch(unreachable, unreachable)
+
+  await submit()
+
+  expect(screen.getByRole('alert').textContent).toContain("Couldn't reach the server")
+  expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
 })

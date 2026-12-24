@@ -4,7 +4,7 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 ## Status
 
-Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live mode calls OpenRouter, but hasn't had a real run yet.
+Early development. So far there is a React page and a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. By default it runs in fake mode, which returns your CV unchanged. Live and record modes call OpenRouter, but haven't had a real run yet, so there are no saved responses to replay.
 
 ## Run it
 
@@ -55,6 +55,19 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 | `AI_TIMEOUT` | `90s` | Longest wait for each call |
 
 Each call logs the model, status, tokens, cost and time, never the CV or advert. A failed call or invalid reply is retried once, so one request makes two paid calls at most. The prompt is in [`src/main/resources/prompts`](src/main/resources/prompts).
+
+## Record and replay
+
+Record mode is live mode that also saves each reply in [`recordings`](recordings). Replay mode returns the saved reply with no network call, key or cost.
+
+```bash
+AI_MODE=record OPENROUTER_API_KEY=... ./mvnw spring-boot:run
+AI_MODE=replay ./mvnw spring-boot:run
+```
+
+A saved reply is used only for the same model, prompt version, CV and advert, character for character; otherwise the request fails and says so. Recording the same request again replaces the reply. `AI_RECORDINGS_DIR` changes the folder.
+
+**Only made-up CVs may be committed.** Each recording holds the CV and advert, and this repository is public. Never use record mode with a real CV. The recording in `src/test/resources` is made up by hand for the tests, not a real reply.
 
 ## Deployment
 

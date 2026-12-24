@@ -1,0 +1,8 @@
+{
+  "note": "MADE UP. Written by hand for ReplayModeTest. Not a real recording of any model.",
+  "model": "example/model",
+  "promptVersion": "tailor-v1",
+  "cv": "Sam Example\nHelped maintain Java services",
+  "advert": "Java developer with Kubernetes",
+  "reply": "{\"sections\": [{\"heading\": \"CV\", \"entries\": [{\"employer\": null, \"dates\": null, \"qualification\": null, \"bullets\": [{\"id\": \"p1\", \"original\": \"Sam Example\", \"tailored\": \"Sam Example\"}, {\"id\": \"p2\", \"original\": \"Helped maintain Java services\", \"tailored\": \"Helped to maintain Java services\"}]}]}], \"matched\": [\"Java\"], \"gaps\": [\"Kubernetes\"], \"flags\": [], \"aiCheckCompleted\": false}"
+}

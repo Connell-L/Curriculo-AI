@@ -36,7 +36,7 @@ flowchart LR
 
 ## How a request works
 
-1. **Validate, in code.** Reject empty input, a CV over 12,000 characters or an advert over 8,000.
+1. **Validate, in code.** Reject a request body over 200,000 bytes before parsing it. Then reject empty input, a CV over 12,000 characters or an advert over 8,000.
 2. **Tailor, AI call 1.** Send the CV and advert, and get back JSON: the CV split into labelled parts, the requirements found, and any gaps.
 3. **Check, in code.** Every number, date, employer and qualification in the result must appear in the original CV. The same date in another format counts as a match, such as "Jan 2020" and "01/2020". The original wording given for each part must also appear in the CV. This is free. A part whose original isn't found has it blanked, so it is treated as having no matching original.
    - Numbers and dates are matched against the whole CV, so a figure or date moved from one job to another isn't caught.
@@ -109,11 +109,12 @@ Response:
 
 Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps` and `flags`. In fake mode the AI check finds nothing, so `aiCheckCompleted` is `true` unless the `check-failed` scenario is chosen.
 
-A 400 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
+A 400 or 413 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
 
 | Status | Meaning |
 |---|---|
 | 400 | Input missing or too long |
+| 413 | The request body is over 200,000 bytes |
 | 429 | This visitor's daily limit is reached |
 | 502 | The tailoring call failed or returned invalid output |
 | 503 | The daily or monthly budget is used up; the page offers the saved sample instead. See [limits and errors](#key-limits-and-errors) for what OpenRouter returns |

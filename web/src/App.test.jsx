@@ -151,6 +151,7 @@ test('shows progress during a slow run', async () => {
 
 test.each([
   [400, { detail: 'cv is required' }, 'cv is required'],
+  [413, { detail: 'The request is too large' }, 'too large to send. Shorten them'],
   [429, {}, "You've reached today's limit"],
   [502, {}, 'Tailoring failed'],
   [503, {}, 'reached its AI budget or daily limit'],

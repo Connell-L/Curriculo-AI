@@ -82,7 +82,9 @@ Each call logs the model, status, tokens, cost and time, never the CV or advert.
 | `LIMITS_DAILY_CVS` | `80` | CVs from everyone each day, then a 503, in case no cost is reported |
 | `LIMITS_CLIENT_IP_HEADER` | empty | The header a proxy puts the visitor's address in; `render.yaml` sets `CF-Connecting-IP` |
 
-A day is a UTC day, and these apply in every mode. They are a backstop, not the safety net, which is the limit on the OpenRouter key:
+A request body over 200,000 bytes gets a 413, and doesn't count as a CV. The longest CV and advert allowed stay well under this. The server reads no more than that into memory, though it may receive and throw away some of the rest, or close the connection on a much bigger body. This hasn't been tried behind Render's proxy.
+
+The daily limits are below. A day is a UTC day, and these apply in every mode. They are a backstop, not the safety net, which is the limit on the OpenRouter key:
 
 - Counts are held in memory, so they start again whenever the app restarts, redeploys or sleeps.
 - Spending is checked before a CV is started, so CVs already running can take it past the limit.

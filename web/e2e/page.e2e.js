@@ -74,6 +74,15 @@ test('a build for another origin works from the allowed address only, and never 
   expect(await (await response).headerValue('X-Run-Details')).toContain('"mode":"fake"')
   await expect(runRows(page)).toHaveCount(0)
 
+  // The page can't send this much itself, so the request is padded on its way out.
+  await page.route('**/api/tailor', (route) =>
+    route.continue({ postData: route.request().postData() + ' '.repeat(200_000) }),
+  )
+  await page.goto(allowed.url)
+  await submit(page, NAME)
+  await expect(page.getByRole('alert')).toContainText('too large to send')
+  await page.unroute('**/api/tailor')
+
   await page.goto(other.url)
   await submit(page, NAME)
   await expect(page.getByRole('alert')).toContainText("Couldn't reach the server")

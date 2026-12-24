@@ -1,0 +1,85 @@
+package dev.connell.curriculo;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Canned replies, so no key, network or money is needed. A normal reply returns each line of the CV
+ * unchanged. {@code AI_FAKE_SCENARIO} simulates the things that can go wrong.
+ */
+@Component
+@ConditionalOnProperty(name = "ai.mode", havingValue = "fake")
+class FakeAiClient implements AiClient {
+
+    enum Scenario {
+        OK, SLOW, FALSE_CLAIM, INVALID_JSON, PROVIDER_ERROR, BUDGET_SPENT
+    }
+
+    static final String FALSE_CLAIM = "leading a team of 5";
+
+    private final JsonMapper json;
+    private final Scenario scenario;
+    private final Duration delay;
+
+    FakeAiClient(JsonMapper json,
+            @Value("${ai.fake.scenario}") Scenario scenario,
+            @Value("${ai.fake.delay}") Duration delay) {
+        this.json = json;
+        this.scenario = scenario;
+        this.delay = delay;
+    }
+
+    @Override
+    public String tailor(TailorRequest request) {
+        return switch (scenario) {
+            case OK -> reply(request.cv(), false);
+            case SLOW -> {
+                pause();
+                yield reply(request.cv(), false);
+            }
+            case FALSE_CLAIM -> reply(request.cv(), true);
+            case INVALID_JSON -> "{\"sections\": [";
+            case PROVIDER_ERROR ->
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
+            case BUDGET_SPENT ->
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI budget is used up");
+        };
+    }
+
+    private String reply(String cv, boolean addFalseClaim) {
+        List<TailorResponse.Part> parts = new ArrayList<>();
+        cv.lines()
+                .map(String::strip)
+                .filter(line -> !line.isEmpty())
+                .forEach(line -> parts.add(new TailorResponse.Part("p" + (parts.size() + 1), line, line)));
+        List<TailorResponse.Flag> flags = new ArrayList<>();
+        if (addFalseClaim) {
+            var first = parts.getFirst();
+            parts.set(0, new TailorResponse.Part(
+                    first.id(), first.original(), first.original() + ", " + FALSE_CLAIM));
+            flags.add(new TailorResponse.Flag(first.id(), FALSE_CLAIM, "The original doesn't say this"));
+        }
+        var entry = new TailorResponse.Entry(null, null, null, parts);
+        var section = new TailorResponse.Section("CV", List.of(entry));
+        return json.writeValueAsString(
+                new TailorResponse(List.of(section), List.of(), List.of(), flags, false));
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(delay);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting", e);
+        }
+    }
+}

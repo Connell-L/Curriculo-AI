@@ -19,3 +19,5 @@ jobs:
           java-version: 21
           cache: maven
       - run: ./mvnw -B verify
+        env:
+          AI_MODE: fake

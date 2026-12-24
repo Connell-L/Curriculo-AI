@@ -1,25 +1,33 @@
 package dev.connell.curriculo;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Placeholder until the AI is connected: returns each line of the CV unchanged, and reports
- * no matches, gaps or AI check.
- */
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
 @Service
 public class CvTailor {
 
+    private final AiClient ai;
+    private final JsonMapper json;
+
+    public CvTailor(AiClient ai, JsonMapper json) {
+        this.ai = ai;
+        this.json = json;
+    }
+
     public TailorResponse tailor(TailorRequest request) {
-        List<TailorResponse.Part> parts = new ArrayList<>();
-        request.cv().lines()
-                .map(String::strip)
-                .filter(line -> !line.isEmpty())
-                .forEach(line -> parts.add(new TailorResponse.Part("p" + (parts.size() + 1), line, line)));
-        var entry = new TailorResponse.Entry(null, null, null, parts);
-        var section = new TailorResponse.Section("CV", List.of(entry));
-        return new TailorResponse(List.of(section), List.of(), List.of(), List.of(), false);
+        String reply = ai.tailor(request);
+        try {
+            var response = json.readValue(reply, TailorResponse.class);
+            if (response != null) {
+                return response;
+            }
+        } catch (JacksonException e) {
+            // Dropped, not logged: its message can quote the reply, which contains the CV.
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI returned an invalid response");
     }
 }

@@ -149,7 +149,7 @@ AI_MODE=live OPENROUTER_API_KEY=... ./mvnw spring-boot:run
 
 In dev, the app will also:
 
-- let `fake` mode simulate a slow reply, an invented claim, invalid JSON, a provider error, a failed AI check and an exhausted budget
+- let `fake` mode simulate a slow reply, an invented claim, invalid JSON, a provider error and an exhausted budget, chosen with `AI_FAKE_SCENARIO` (`slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`), and later a failed AI check
 - show the mode, model, tokens, time and cost of each run on the page
 - allow the model to be changed with `AI_MODEL`
 

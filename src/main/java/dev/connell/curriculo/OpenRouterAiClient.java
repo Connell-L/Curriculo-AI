@@ -2,17 +2,20 @@ package dev.connell.curriculo;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +58,13 @@ class OpenRouterAiClient implements AiClient {
     private final Recordings recordings;
     private final boolean record;
 
+    // For the test harness only. The app routes to any qualifying provider and only logs usage.
+    String provider = "";
+    Consumer<Usage> onUsage = usage -> {};
+
+    /** What one answered call used. The cost is null if the response didn't say. */
+    record Usage(BigDecimal cost) {}
+
     OpenRouterAiClient(JsonMapper json,
             @Value("${openrouter.url}") URI url,
             @Value("${openrouter.api.key:}") String apiKey,
@@ -90,7 +100,8 @@ class OpenRouterAiClient implements AiClient {
         return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request);
     }
 
-    private String call(String model, String prompt, String promptVersion, Object request) {
+    /** Sends one request with the given prompt. The harness uses it for its judge and to compare prompts. */
+    String call(String model, String prompt, String promptVersion, Object request) {
         long start = System.nanoTime();
         var response = send(model, body(model, prompt, request), start);
         var body = parse(response.body());
@@ -99,6 +110,8 @@ class OpenRouterAiClient implements AiClient {
         log.info("AI call: prompt={} model={} status={} input_tokens={} output_tokens={} cost_usd={} time_ms={}",
                 promptVersion, model, response.statusCode(), number(usage.path("prompt_tokens")),
                 number(usage.path("completion_tokens")), number(usage.path("cost")), millisSince(start));
+        var cost = usage.path("cost");
+        onUsage.accept(new Usage(cost.isNumber() ? cost.decimalValue() : null));
 
         if (response.statusCode() != 200) {
             throw error(response.statusCode(), body.path("error"));
@@ -123,8 +136,16 @@ class OpenRouterAiClient implements AiClient {
                         Map.of("role", "user", "content", json.writeValueAsString(request))),
                 "max_completion_tokens", maxOutputTokens,
                 "reasoning", Map.of("effort", "low"),
-                // Only providers that don't train on or keep the data.
-                "provider", Map.of("data_collection", "deny", "zdr", true)));
+                "provider", routing()));
+    }
+
+    /** Only providers that don't train on or keep the data. */
+    private Map<String, Object> routing() {
+        var routing = new LinkedHashMap<String, Object>(Map.of("data_collection", "deny", "zdr", true));
+        if (!provider.isBlank()) {
+            routing.put("only", List.of(provider));
+        }
+        return routing;
     }
 
     private HttpResponse<String> send(String model, String body, long start) {

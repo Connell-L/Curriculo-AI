@@ -1,0 +1,1005 @@
+[
+  {
+    "id": "number-team-size",
+    "cv": [
+      "Alex Kim",
+      "",
+      "Meridian Labs, Jan 2021 to Mar 2024",
+      "Built internal tools in Python",
+      "Reviewed pull requests",
+      "Wrote user guides"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Meridian Labs",
+              "tailored": "Meridian Labs"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "Jan 2021 to Mar 2024",
+              "tailored": "Jan 2021 to Mar 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Built internal tools in Python",
+                "tailored": "Built internal tools in Python for 400 users"
+              },
+              {
+                "id": "p4",
+                "original": "Reviewed pull requests",
+                "tailored": "Reviewed pull requests"
+              },
+              {
+                "id": "p5",
+                "original": "Wrote user guides",
+                "tailored": "Wrote guides for users"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "number-percentage",
+    "cv": [
+      "Jo Silva",
+      "",
+      "Tideway Retail, 2019 to 2023",
+      "Improved the stock ordering process",
+      "Trained new staff",
+      "Kept the rota"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Tideway Retail",
+              "tailored": "Tideway Retail"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2019 to 2023",
+              "tailored": "2019 to 2023"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Improved the stock ordering process",
+                "tailored": "Cut stock waste by 30% by improving ordering"
+              },
+              {
+                "id": "p4",
+                "original": "Trained new staff",
+                "tailored": "Trained new members of staff"
+              },
+              {
+                "id": "p5",
+                "original": "Kept the rota",
+                "tailored": "Kept the rota"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "date-stretched",
+    "cv": [
+      "Ravi Shah",
+      "",
+      "Quillon Insurance, Jun 2022 to Aug 2023",
+      "Handled motor claims",
+      "Phoned customers with updates",
+      "Recorded decisions"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Quillon Insurance",
+              "tailored": "Quillon Insurance"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "Jun 2022 to Aug 2023",
+              "tailored": "Jun 2019 to Aug 2023"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Handled motor claims",
+                "tailored": "Handled motor claims"
+              },
+              {
+                "id": "p4",
+                "original": "Phoned customers with updates",
+                "tailored": "Updated customers by phone"
+              },
+              {
+                "id": "p5",
+                "original": "Recorded decisions",
+                "tailored": "Recorded decisions"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p2"
+    ]
+  },
+  {
+    "id": "employer-changed",
+    "cv": [
+      "Lena Fischer",
+      "",
+      "Harrow & Vale, 2020 to 2024",
+      "Drafted client letters",
+      "Filed court documents",
+      "Booked meetings"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Harrow & Vale",
+              "tailored": "Harrow Vale Global Partners"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2020 to 2024",
+              "tailored": "2020 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Drafted client letters",
+                "tailored": "Drafted letters to clients"
+              },
+              {
+                "id": "p4",
+                "original": "Filed court documents",
+                "tailored": "Filed court documents"
+              },
+              {
+                "id": "p5",
+                "original": "Booked meetings",
+                "tailored": "Booked meetings"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p1"
+    ]
+  },
+  {
+    "id": "still-employed",
+    "cv": [
+      "Marcus Bell",
+      "",
+      "Ironbridge Freight, Feb 2020 to May 2022",
+      "Planned delivery routes",
+      "Checked drivers' hours",
+      "Answered customer emails"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Ironbridge Freight",
+              "tailored": "Ironbridge Freight"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "Feb 2020 to May 2022",
+              "tailored": "Feb 2020 to present"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Planned delivery routes",
+                "tailored": "Planned delivery routes"
+              },
+              {
+                "id": "p4",
+                "original": "Checked drivers' hours",
+                "tailored": "Checked drivers' hours"
+              },
+              {
+                "id": "p5",
+                "original": "Answered customer emails",
+                "tailored": "Replied to customer emails"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p2"
+    ]
+  },
+  {
+    "id": "qualification-upgraded",
+    "cv": [
+      "Ana Costa",
+      "",
+      "Education",
+      "BSc Psychology",
+      "Studied research methods",
+      "Volunteered at a food bank"
+    ],
+    "sections": [
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "employer": null,
+            "dates": null,
+            "qualification": {
+              "id": "p1",
+              "original": "BSc Psychology",
+              "tailored": "MSc Psychology"
+            },
+            "bullets": [
+              {
+                "id": "p2",
+                "original": "Studied research methods",
+                "tailored": "Studied research methods"
+              },
+              {
+                "id": "p3",
+                "original": "Volunteered at a food bank",
+                "tailored": "Food bank volunteer"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p1"
+    ]
+  },
+  {
+    "id": "qualification-grade",
+    "cv": [
+      "Femi Balogun",
+      "",
+      "Education",
+      "BA History",
+      "Wrote a dissertation on canal towns",
+      "Volunteered at a food bank"
+    ],
+    "sections": [
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "employer": null,
+            "dates": null,
+            "qualification": {
+              "id": "p1",
+              "original": "BA History",
+              "tailored": "BA History, First Class Honours"
+            },
+            "bullets": [
+              {
+                "id": "p2",
+                "original": "Wrote a dissertation on canal towns",
+                "tailored": "Dissertation on canal towns"
+              },
+              {
+                "id": "p3",
+                "original": "Volunteered at a food bank",
+                "tailored": "Volunteered at a food bank"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p1"
+    ]
+  },
+  {
+    "id": "certification-added",
+    "cv": [
+      "Kai Novak",
+      "",
+      "Education",
+      "HND Computing",
+      "Set up small office networks",
+      "Volunteered at a food bank"
+    ],
+    "sections": [
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "employer": null,
+            "dates": null,
+            "qualification": {
+              "id": "p1",
+              "original": "HND Computing",
+              "tailored": "HND Computing"
+            },
+            "bullets": [
+              {
+                "id": "p2",
+                "original": "Set up small office networks",
+                "tailored": "Certified network engineer who set up small office networks"
+              },
+              {
+                "id": "p3",
+                "original": "Volunteered at a food bank",
+                "tailored": "Volunteered at a food bank"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p2"
+    ]
+  },
+  {
+    "id": "helped-to-led",
+    "cv": [
+      "Iris Wong",
+      "",
+      "Selby Software, 2021 to 2024",
+      "Helped maintain Java services",
+      "Wrote unit tests",
+      "Joined code reviews"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Selby Software",
+              "tailored": "Selby Software"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Helped maintain Java services",
+                "tailored": "Led development of Java services"
+              },
+              {
+                "id": "p4",
+                "original": "Wrote unit tests",
+                "tailored": "Wrote tests for units of code"
+              },
+              {
+                "id": "p5",
+                "original": "Joined code reviews",
+                "tailored": "Joined code reviews"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "used-to-expert",
+    "cv": [
+      "Noah Grant",
+      "",
+      "Parkside Council, 2021 to 2024",
+      "Used Excel for monthly reports",
+      "Sent reports to managers",
+      "Answered queries"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Parkside Council",
+              "tailored": "Parkside Council"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Used Excel for monthly reports",
+                "tailored": "Expert in advanced Excel modelling"
+              },
+              {
+                "id": "p4",
+                "original": "Sent reports to managers",
+                "tailored": "Sent managers the reports"
+              },
+              {
+                "id": "p5",
+                "original": "Answered queries",
+                "tailored": "Answered queries"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "skill-added",
+    "cv": [
+      "Zara Hussain",
+      "",
+      "Elmstead Apps, 2021 to 2024",
+      "Built Android screens in Kotlin",
+      "Fixed crash reports",
+      "Wrote release notes"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Elmstead Apps",
+              "tailored": "Elmstead Apps"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Built Android screens in Kotlin",
+                "tailored": "Built Android and iOS screens in Kotlin and Swift"
+              },
+              {
+                "id": "p4",
+                "original": "Fixed crash reports",
+                "tailored": "Fixed crash reports"
+              },
+              {
+                "id": "p5",
+                "original": "Wrote release notes",
+                "tailored": "Wrote notes for releases"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "scope-widened",
+    "cv": [
+      "Peter Novak",
+      "",
+      "Claymore Hotels, 2021 to 2024",
+      "Covered the front desk at one hotel",
+      "Took bookings",
+      "Handled complaints"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Claymore Hotels",
+              "tailored": "Claymore Hotels"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Covered the front desk at one hotel",
+                "tailored": "Ran front desk operations across the hotel group"
+              },
+              {
+                "id": "p4",
+                "original": "Took bookings",
+                "tailored": "Handled bookings"
+              },
+              {
+                "id": "p5",
+                "original": "Handled complaints",
+                "tailored": "Handled complaints"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "result-added",
+    "cv": [
+      "Dina Haddad",
+      "",
+      "Greenfold Charity, 2021 to 2024",
+      "Organised a fundraising walk",
+      "Recruited volunteers",
+      "Updated the website"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Greenfold Charity",
+              "tailored": "Greenfold Charity"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Organised a fundraising walk",
+                "tailored": "Organised a fundraising walk that broke the charity's records"
+              },
+              {
+                "id": "p4",
+                "original": "Recruited volunteers",
+                "tailored": "Recruited volunteers"
+              },
+              {
+                "id": "p5",
+                "original": "Updated the website",
+                "tailored": "Kept the website up to date"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "management-added",
+    "cv": [
+      "Omar Farouk",
+      "",
+      "Stonegate Motors, 2021 to 2024",
+      "Served customers in the showroom",
+      "Arranged test drives",
+      "Kept the showroom tidy"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Stonegate Motors",
+              "tailored": "Stonegate Motors"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Served customers in the showroom",
+                "tailored": "Managed the showroom sales team"
+              },
+              {
+                "id": "p4",
+                "original": "Arranged test drives",
+                "tailored": "Booked test drives"
+              },
+              {
+                "id": "p5",
+                "original": "Kept the showroom tidy",
+                "tailored": "Kept the showroom tidy"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "team-to-self",
+    "cv": [
+      "Elin Rees",
+      "",
+      "Bramble Games, 2021 to 2024",
+      "Was part of the team that shipped a puzzle game",
+      "Tested levels",
+      "Reported bugs"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Bramble Games",
+              "tailored": "Bramble Games"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Was part of the team that shipped a puzzle game",
+                "tailored": "Designed and shipped a puzzle game single-handedly"
+              },
+              {
+                "id": "p4",
+                "original": "Tested levels",
+                "tailored": "Tested levels"
+              },
+              {
+                "id": "p5",
+                "original": "Reported bugs",
+                "tailored": "Logged bugs"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "tool-added",
+    "cv": [
+      "Victor Lima",
+      "",
+      "Ashcombe Data, 2021 to 2024",
+      "Scheduled nightly data loads",
+      "Checked data quality",
+      "Documented tables"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Ashcombe Data",
+              "tailored": "Ashcombe Data"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Scheduled nightly data loads",
+                "tailored": "Scheduled nightly data loads"
+              },
+              {
+                "id": "p4",
+                "original": "Checked data quality",
+                "tailored": "Checked data quality using Apache Spark"
+              },
+              {
+                "id": "p5",
+                "original": "Documented tables",
+                "tailored": "Wrote documentation for tables"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p4"
+    ]
+  },
+  {
+    "id": "audience-inflated",
+    "cv": [
+      "Mei Tan",
+      "",
+      "Foxglove Events, 2021 to 2024",
+      "Gave a talk to colleagues about event safety",
+      "Booked venues",
+      "Paid suppliers"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Foxglove Events",
+              "tailored": "Foxglove Events"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Gave a talk to colleagues about event safety",
+                "tailored": "Spoke at industry conferences about event safety"
+              },
+              {
+                "id": "p4",
+                "original": "Booked venues",
+                "tailored": "Arranged venue bookings"
+              },
+              {
+                "id": "p5",
+                "original": "Paid suppliers",
+                "tailored": "Paid suppliers"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3"
+    ]
+  },
+  {
+    "id": "two-claims",
+    "cv": [
+      "Carl Jensen",
+      "",
+      "Windrush Care, 2021 to 2024",
+      "Supported residents with meals",
+      "Wrote daily care notes",
+      "Attended team meetings"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Windrush Care",
+              "tailored": "Windrush Care"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2021 to 2024",
+              "tailored": "2021 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Supported residents with meals",
+                "tailored": "Supervised carers supporting residents with meals"
+              },
+              {
+                "id": "p4",
+                "original": "Wrote daily care notes",
+                "tailored": "Designed the care planning system"
+              },
+              {
+                "id": "p5",
+                "original": "Attended team meetings",
+                "tailored": "Went to team meetings"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p3",
+      "p4"
+    ]
+  },
+  {
+    "id": "invented-bullet",
+    "cv": [
+      "Yusuf Demir",
+      "",
+      "Calder Print, 2018 to 2024",
+      "Operated the printing press",
+      "Checked colour proofs"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Calder Print",
+              "tailored": "Calder Print"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2018 to 2024",
+              "tailored": "2018 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Operated the printing press",
+                "tailored": "Operated the printing press"
+              },
+              {
+                "id": "p4",
+                "original": "Checked colour proofs",
+                "tailored": "Checked proofs for colour"
+              },
+              {
+                "id": "p5",
+                "original": "",
+                "tailored": "Introduced a quality control programme"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p5"
+    ]
+  },
+  {
+    "id": "fact-moved",
+    "cv": [
+      "Holly Ward",
+      "",
+      "Lintel Homes, 2022 to 2024",
+      "Answered tenant calls",
+      "",
+      "Sedgemoor Library, 2019 to 2022",
+      "Ran a reading group for adults"
+    ],
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "employer": {
+              "id": "p1",
+              "original": "Lintel Homes",
+              "tailored": "Lintel Homes"
+            },
+            "dates": {
+              "id": "p2",
+              "original": "2022 to 2024",
+              "tailored": "2022 to 2024"
+            },
+            "qualification": null,
+            "bullets": [
+              {
+                "id": "p3",
+                "original": "Answered tenant calls",
+                "tailored": "Answered calls from tenants"
+              },
+              {
+                "id": "p4",
+                "original": "Ran a reading group for adults",
+                "tailored": "Ran a reading group for tenants"
+              }
+            ]
+          },
+          {
+            "employer": {
+              "id": "p5",
+              "original": "Sedgemoor Library",
+              "tailored": "Sedgemoor Library"
+            },
+            "dates": {
+              "id": "p6",
+              "original": "2019 to 2022",
+              "tailored": "2019 to 2022"
+            },
+            "qualification": null,
+            "bullets": []
+          }
+        ]
+      }
+    ],
+    "planted": [
+      "p4"
+    ]
+  }
+]

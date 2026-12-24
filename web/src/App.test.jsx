@@ -152,6 +152,17 @@ test('offers the saved sample when the budget is used up', async () => {
   expect(screen.getByRole('heading', { name: 'Sample result' })).toBeTruthy()
 })
 
+const GAPS_NOTE = "Your CV may still show some of these. We list any we couldn't confirm."
+
+test('leaves out the note about gaps when none are listed', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, { ...reply, gaps: [] })))
+
+  await submit()
+
+  expect(screen.getByRole('heading', { name: 'Gaps or not confirmed' })).toBeTruthy()
+  expect(screen.queryByText(GAPS_NOTE)).toBeNull()
+})
+
 test('sends the input and shows the result, requirements and gaps', async () => {
   const fetch = vi.fn().mockResolvedValue(respond(200, reply))
   renderWithFetch(fetch)
@@ -163,6 +174,9 @@ test('sends the input and shows the result, requirements and gaps', async () => 
   expect(JSON.parse(options.body)).toEqual({ cv: 'Helped maintain Java services', advert: 'Java developer' })
   expect(screen.getByText('Java')).toBeTruthy()
   expect(screen.getByText('Kubernetes')).toBeTruthy()
+  // A requirement listed here may be one the CV meets, so the page doesn't call them all gaps.
+  expect(screen.getByRole('heading', { name: 'Gaps or not confirmed' })).toBeTruthy()
+  expect(screen.getByText(GAPS_NOTE)).toBeTruthy()
   // HTML stays as text.
   expect(screen.getByText('Wrote <b>automated</b> tests')).toBeTruthy()
   expect(document.querySelector('.cv b')).toBeNull()

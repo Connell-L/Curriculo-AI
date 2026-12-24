@@ -18,6 +18,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -37,6 +39,7 @@ class HarnessTest {
     private HttpServer server;
     private boolean budgetSpent;
     private boolean cutOff;
+    private String matched = "[]";
 
     @BeforeEach
     void start() throws IOException {
@@ -118,6 +121,24 @@ class HarnessTest {
                 .contains("| Valid tailoring replies | 0 of 45 |");
     }
 
+    // The two forms of "matched", so that the two prompts can be compared.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "tailor-v1 | [\"Java\"]                                    | 45",
+            "tailor-v2 | [{\"requirement\": \"Java\", \"partId\": \"p0\"}] | 45",
+            "tailor-v2 | [\"Java\"]                                    | 0",
+    })
+    void readsMatchedRequirementsAsTheTailoringPromptGivesThem(String prompt, String reply, int valid)
+            throws IOException {
+        matched = reply;
+
+        run(ENV, "--provider=example", "--tailor-prompt=" + prompt, "--confirm");
+
+        assertThat(Files.readString(onlyDirectory().resolve("report.md")))
+                .containsPattern("\\| Valid tailoring replies \\| " + valid + " of \\d+ \\|")
+                .contains("| Runs that returned a CV | " + valid + " of 45 |");
+    }
+
     @Test
     void stopsWhenTheBudgetIsSpent() throws IOException {
         budgetSpent = true;
@@ -182,9 +203,10 @@ class HarnessTest {
             cv.lines().filter(line -> !line.isBlank()).forEach(
                     line -> bullets.add(new TailorResponse.Part("p" + bullets.size(), line, line)));
             var entry = new TailorResponse.Entry(null, null, null, bullets);
-            content = json.writeValueAsString(new TailorResponse(
-                    List.of(new TailorResponse.Section("CV", List.of(entry))),
-                    List.of(), List.of(), List.of(), false));
+            content = json.writeValueAsString(Map.of(
+                    "sections", List.of(new TailorResponse.Section("CV", List.of(entry))),
+                    "matched", json.readTree(matched), "gaps", List.of(), "flags", List.of(),
+                    "aiCheckCompleted", false));
         }
         return json.writeValueAsString(Map.of(
                 "choices", List.of(Map.of("finish_reason", cutOff ? "length" : "stop",

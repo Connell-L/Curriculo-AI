@@ -82,7 +82,11 @@ test('replay mode shows the saved reply, and fails if there is none', async ({ p
   await expect(resultHeading(page)).toBeVisible()
   await expect(cvPreview(page).locator('mark')).toHaveText('Helped to maintain')
   await expect(page.getByRole('listitem').filter({ hasText: /^Kubernetes$/ })).toBeVisible()
-  await expect(runRows(page)).toContainText(['tailor-v1example/model', 'check-v2example/check-model'])
+  // The saved reply matches Java to the flagged line, so it isn't shown as matched.
+  await expect(page.locator('.fit li')).toHaveText(['Kubernetes', 'Java'])
+  await expect(page.getByRole('heading', { name: 'Gaps or not confirmed' })).toBeVisible()
+  await expect(page.locator('.fit')).toContainText('Your CV may still show some of these.')
+  await expect(runRows(page)).toContainText(['tailor-v2example/model', 'check-v2example/check-model'])
 
   await button(page, 'Tailor another CV').click()
   await submit(page, CV, 'Go developer')
@@ -103,7 +107,7 @@ test('live mode calls OpenRouter, retries a bad reply once and shows what it use
 
   await expect(resultHeading(page)).toBeVisible()
   await expect(cvPreview(page).locator('mark')).toHaveText('Ran')
-  await expect(runRows(page).getByRole('rowheader')).toHaveText(['tailor-v1', 'tailor-v1 (retry)', 'check-v2'])
+  await expect(runRows(page).getByRole('rowheader')).toHaveText(['tailor-v2', 'tailor-v2 (retry)', 'check-v2'])
   await expect(page.locator('.run-details')).toContainText('Mode: live')
   await expect(page.locator('.run-details tfoot')).toHaveText(/^Total9,0003,000[\d.]+s\$0\.0024$/)
 
@@ -164,7 +168,7 @@ function tailored(line) {
   ]
   return {
     sections: [{ heading: 'CV', entries: [{ employer: null, dates: null, qualification: null, bullets: parts }] }],
-    matched: ['Java'],
+    matched: [{ requirement: 'Java', partId: 'p2' }],
     gaps: [],
     flags: [],
     aiCheckCompleted: false,

@@ -231,10 +231,23 @@ public final class Harness {
                 throw e;
             }
             tailorReplies++;
-            if (read(reply, TailorResponse.class) != null) {
+            if (isValid(reply)) {
                 validReplies++;
             }
             return reply;
+        }
+
+        /** tailor-v1 gives matched requirements as plain text, and is read that way so it can be compared. */
+        private boolean namesParts() {
+            return !settings.tailorPrompt().equals("tailor-v1");
+        }
+
+        private boolean isValid(String reply) {
+            try {
+                return TailorReply.read(JSON, reply, namesParts()) != null;
+            } catch (RuntimeException e) {
+                return false;
+            }
         }
 
         @Override
@@ -255,6 +268,7 @@ public final class Harness {
 
         void execute(List<Pair> pairs, List<Planted> planted, Path directory) throws IOException {
             var tailor = new CvTailor(this, JSON, NO_TIME_LIMIT);
+            tailor.matchesNameParts = namesParts();
             Files.createDirectories(directory);
             for (var cv : planted) {
                 if (budgetSpent) {

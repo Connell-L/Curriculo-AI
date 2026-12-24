@@ -107,12 +107,12 @@
         }
     ],
     "matched": [
-        "Java",
         "Automated testing",
         "Code review"
     ],
     "gaps": [
-        "Kubernetes"
+        "Kubernetes",
+        "Java"
     ],
     "flags": [
         {

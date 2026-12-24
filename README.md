@@ -4,7 +4,7 @@ Curriculo-AI tailors your CV to a job advert using AI.
 
 ## Status
 
-Early development. So far there is a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. No AI is connected yet, so it returns your CV unchanged.
+Early development. So far there is a Spring Boot backend with a health check and a `POST /api/tailor` endpoint. No AI is connected yet: it runs in fake mode, which returns your CV unchanged.
 
 ## Run it
 
@@ -23,6 +23,12 @@ curl http://localhost:8080/api/tailor -H 'Content-Type: application/json' \
 ```
 
 The [response format](docs/architecture.md#api) is described in the plan.
+
+To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `invalid-json`, `provider-error` or `budget-spent`:
+
+```bash
+AI_FAKE_SCENARIO=false-claim ./mvnw spring-boot:run
+```
 
 ## Test it
 

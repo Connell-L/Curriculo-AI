@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -47,9 +45,8 @@ class CvTailorTest {
         var tailor = new CvTailor(client(request -> reply), new JsonMapper());
 
         assertThatThrownBy(() -> tailor.tailor(new TailorRequest("Sam Example", "Java developer")))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode())
-                                .isEqualTo(HttpStatus.BAD_GATEWAY));
+                .isInstanceOfSatisfying(AiException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AiException.Reason.INVALID_REPLY));
     }
 
     private static final String VALID =
@@ -67,16 +64,16 @@ class CvTailorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"502, 2", "503, 1"})
-    void callsAtMostTwiceAndNotAgainOnceTheBudgetIsSpent(int status, int expectedCalls) {
+    @CsvSource({"UNAVAILABLE, 2", "INVALID_REPLY, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    void retriesOnlyWhatASecondCallCouldFix(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
         var tailor = new CvTailor(client(request -> {
             calls.incrementAndGet();
-            throw new ResponseStatusException(HttpStatus.valueOf(status));
+            throw new AiException(reason);
         }), new JsonMapper());
 
         assertThatThrownBy(() -> tailor.tailor(new TailorRequest("Sam Example", "Java developer")))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(AiException.class);
         assertThat(calls).hasValue(expectedCalls);
     }
 
@@ -133,12 +130,12 @@ class CvTailorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"502, 2", "503, 1", "500, 1"})
-    void keepsTheCodeChecksWhenTheCheckCallFails(int status, int expectedCalls) {
+    @CsvSource({"UNAVAILABLE, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    void keepsTheCodeChecksWhenTheCheckCallFails(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
         var tailor = new CvTailor(client(request -> REWORDED.replace("Led Java", "Led 7 Java"), request -> {
             calls.incrementAndGet();
-            throw new ResponseStatusException(HttpStatus.valueOf(status));
+            throw new AiException(reason);
         }), new JsonMapper());
 
         var response = tailor.tailor(CV);

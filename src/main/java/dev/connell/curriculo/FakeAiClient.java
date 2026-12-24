@@ -8,9 +8,7 @@ import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -57,10 +55,8 @@ class FakeAiClient implements AiClient {
             }
             case FALSE_CLAIM -> reply(request.cv(), true);
             case INVALID_JSON -> "{\"sections\": [";
-            case PROVIDER_ERROR ->
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
-            case BUDGET_SPENT ->
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI budget is used up");
+            case PROVIDER_ERROR -> throw new AiException(AiException.Reason.UNAVAILABLE);
+            case BUDGET_SPENT -> throw new AiException(AiException.Reason.BUDGET_SPENT);
         };
     }
 
@@ -72,7 +68,7 @@ class FakeAiClient implements AiClient {
 
     private String checked() {
         if (scenario == Scenario.CHECK_FAILED) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI provider returned an error");
+            throw new AiException(AiException.Reason.UNAVAILABLE);
         }
         return json.writeValueAsString(new CheckReply(List.of()));
     }

@@ -1,6 +1,10 @@
 package dev.connell.curriculo;
 
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -21,6 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
         "ai.model=example/model",
         "ai.check-model=example/check-model",
         "ai.recordings-dir=src/test/resources/recordings",
+        "ai.run-details=true",
 })
 @AutoConfigureMockMvc
 class ReplayModeTest {
@@ -43,8 +49,15 @@ class ReplayModeTest {
     void saysSoWhenThereIsNoSavedResponse() throws Exception {
         tailor("Go developer")
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.detail").value("No saved response for this CV, advert, model and prompt. "
-                        + "Send the same request with AI_MODE=record first."));
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().json("""
+                        {"title": "Internal Server Error", "status": 500,
+                         "detail": "No saved response for this CV, advert, model and prompt. \
+                        Send the same request with AI_MODE=record first."}
+                        """, JsonCompareMode.STRICT))
+                // One call, so it wasn't retried.
+                .andExpect(header().string(RunDetails.HEADER, stringContainsInOrder("\"prompt\":\"tailor-v1\"")))
+                .andExpect(header().string(RunDetails.HEADER, not(stringContainsInOrder("tailor-v1", "tailor-v1"))));
     }
 
     private ResultActions tailor(String advert) throws Exception {

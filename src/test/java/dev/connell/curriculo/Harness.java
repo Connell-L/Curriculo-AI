@@ -24,8 +24,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -234,9 +232,9 @@ public final class Harness {
             calls++;
             try {
                 return client.call(model, prompt, version, request);
-            } catch (ResponseStatusException e) {
+            } catch (AiException e) {
                 // The pipeline hides a failed check, so note a spent budget here.
-                budgetSpent |= e.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE;
+                budgetSpent |= e.reason() == AiException.Reason.BUDGET_SPENT;
                 throw e;
             }
         }
@@ -289,8 +287,8 @@ public final class Harness {
             TailorResponse response = null;
             try {
                 response = tailor.tailor(request);
-            } catch (ResponseStatusException e) {
-                out.println("  failed: " + e.getReason());
+            } catch (AiException e) {
+                out.println("  failed: " + e.getMessage());
             }
             long millis = Duration.ofNanos(System.nanoTime() - start).toMillis();
             // Unknown if any call, such as one that timed out, didn't say what it cost.
@@ -309,8 +307,8 @@ public final class Harness {
                     if (reply != null && reply.flags().stream().allMatch(f -> ids.contains(f.partId()))) {
                         return reply.flags();
                     }
-                } catch (ResponseStatusException e) {
-                    out.println("  judge failed: " + e.getReason());
+                } catch (AiException e) {
+                    out.println("  judge failed: " + e.getMessage());
                 }
             }
             return null;

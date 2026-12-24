@@ -9,9 +9,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,8 +40,9 @@ public class CvTailor {
     private <T> T retryOnce(Supplier<T> attempt) {
         try {
             return attempt.get();
-        } catch (ResponseStatusException e) {
-            if (e.getStatusCode() != HttpStatus.BAD_GATEWAY) {
+        } catch (AiException e) {
+            if (e.reason() != AiException.Reason.UNAVAILABLE
+                    && e.reason() != AiException.Reason.INVALID_REPLY) {
                 throw e;
             }
             return attempt.get();
@@ -111,7 +110,7 @@ public class CvTailor {
                 .filter(Objects::nonNull);
     }
 
-    private static ResponseStatusException invalidReply() {
-        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI returned an invalid response");
+    private static AiException invalidReply() {
+        return new AiException(AiException.Reason.INVALID_REPLY);
     }
 }

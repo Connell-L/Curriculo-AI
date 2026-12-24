@@ -117,7 +117,7 @@ class OpenRouterAiClientTest {
 
         client.tailor(REQUEST);
         delayMillis = 2_000;
-        assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(AiException.class);
 
         var run = json.readTree(runDetails.finish().orElseThrow());
         assertThat(run.path("mode").asString()).isEqualTo("live");
@@ -147,22 +147,21 @@ class OpenRouterAiClientTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "402 | {\"error\": {\"message\": \"Insufficient credits\"}} | 503",
-            "403 | {\"error\": {\"message\": \"Key limit exceeded\"}}   | 503",
-            "403 | {\"error\": {\"message\": \"Input was flagged\"}}    | 502",
-            "429 | {\"error\": {\"message\": \"Rate limited\"}}         | 502",
-            "500 | Sam Example, not JSON                                | 502",
-            "200 | {\"error\": {\"message\": \"Provider failed\"}}      | 502",
+            "402 | {\"error\": {\"message\": \"Insufficient credits\"}} | BUDGET_SPENT",
+            "403 | {\"error\": {\"message\": \"Key limit exceeded\"}}   | BUDGET_SPENT",
+            "403 | {\"error\": {\"message\": \"Input was flagged\"}}    | UNAVAILABLE",
+            "429 | {\"error\": {\"message\": \"Rate limited\"}}         | UNAVAILABLE",
+            "500 | Sam Example, not JSON                                | UNAVAILABLE",
+            "200 | {\"error\": {\"message\": \"Provider failed\"}}      | UNAVAILABLE",
     })
-    void mapsProviderFailures(int providerStatus, String providerBody, int ours, CapturedOutput output)
+    void mapsProviderFailures(int providerStatus, String providerBody, AiException.Reason ours, CapturedOutput output)
             throws IOException {
         status = providerStatus;
         response = providerBody;
         var client = client(Duration.ofSeconds(5));
 
         assertThatThrownBy(() -> client.tailor(REQUEST))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.valueOf(ours)));
+                .isInstanceOfSatisfying(AiException.class, e -> assertThat(e.reason()).isEqualTo(ours));
         assertThat(output).doesNotContain("Sam Example");
     }
 
@@ -173,8 +172,8 @@ class OpenRouterAiClientTest {
         var client = client(Duration.ofMillis(200));
 
         assertThatThrownBy(() -> client.tailor(REQUEST))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
+                .isInstanceOfSatisfying(AiException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AiException.Reason.UNAVAILABLE));
     }
 
     @Test
@@ -223,7 +222,7 @@ class OpenRouterAiClientTest {
         response = "{}";
         var client = client("record", Duration.ofSeconds(5));
 
-        assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> client.tailor(REQUEST)).isInstanceOf(AiException.class);
         assertThat(directory).isEmptyDirectory();
     }
 

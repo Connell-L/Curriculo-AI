@@ -26,7 +26,7 @@ curl http://localhost:8080/api/tailor -H 'Content-Type: application/json' \
 
 The [response format](docs/architecture.md#api) is described in the plan.
 
-For the web page, you also need Node.js 22.12 or later. With the backend running:
+For the web page, you also need Node.js 22.13 or later. With the backend running:
 
 ```bash
 cd web
@@ -117,6 +117,13 @@ Browsers may call the backend from one other origin only, set by `ALLOWED_ORIGIN
 ```bash
 ./mvnw verify
 cd web && npm ci && npm test && npm run build
+```
+
+Then the browser tests, which open the built page in Chromium with the real backend. They use fake and replay modes, and live mode with a stand-in for OpenRouter, so they cost nothing:
+
+```bash
+npx playwright install chromium   # once
+npm run test:browser
 ```
 
 GitHub Actions runs the same commands on every pull request.

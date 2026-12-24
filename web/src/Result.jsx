@@ -17,6 +17,8 @@ export default function Result({ title, result, onStartAgain, isSample = false }
   const flaggedIds = new Set(result.flags.map((flag) => flag.partId))
   const left = [...flaggedIds].filter((partId) => decisions[partId] === undefined).length
   const Heading = isSample ? 'h2' : 'h1'
+  // An older backend doesn't send this.
+  const leftOut = result.leftOut ?? []
 
   function decide(partId, accept) {
     setDecisions({ ...decisions, [partId]: accept })
@@ -114,6 +116,21 @@ export default function Result({ title, result, onStartAgain, isSample = false }
           </section>
         ))}
       </article>
+
+      {leftOut.length > 0 && (
+        <section className="panel left-out-lines" aria-labelledby={`${id}-left-out`}>
+          <h2 id={`${id}-left-out`}>Left out of this version</h2>
+          <p>
+            These lines from your CV aren&apos;t used above. Leaving things out is often right, but check that nothing
+            you need is missing.
+          </p>
+          <ul>
+            {leftOut.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {(result.matched.length > 0 || result.gaps.length > 0) && (
         <section className="panel">

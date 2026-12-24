@@ -509,6 +509,15 @@ main > div > .result {
   font-style: italic;
 }
 
+.left-out-lines {
+  overflow-wrap: anywhere;
+}
+
+.left-out-lines ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+}
+
 .fit h3 {
   margin-bottom: 0.5rem;
   font-size: 1rem;

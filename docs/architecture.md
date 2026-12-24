@@ -42,9 +42,12 @@ flowchart LR
    - Numbers and dates are matched against the whole CV, so a figure or date moved from one job to another isn't caught.
    - Employers and qualifications are matched in their own fields. Other lines are only checked for common qualification words, such as MSc or "certified".
 4. **Check, AI call 2.** A cheap model reads the CV and the reworded parts, and flags exaggerated claims that code can't catch.
-5. **Return** the labelled parts, with flags and gaps. A flagged part keeps its original wording until the user accepts the AI's version.
+5. **List what was left out, in code.** Find the lines of the CV that no part uses, so the user is told about them. This is free. See [what counts as used](#what-counts-as-used).
+6. **Return** the labelled parts, with flags, gaps and the lines left out. A flagged part keeps its original wording until the user accepts the AI's version.
 
 Extraction and rewriting share one call to save money. If the harness shows that splitting them improves quality, revisit this.
+
+A tailoring reply with no parts at all is invalid, even if it has sections or entries, because the CV would come back empty.
 
 A call is retried once at most, so a fault can't multiply the cost, and only if a second try could succeed. If the AI check still fails, the CV is returned with the code checks applied and a warning that the AI check didn't run.
 
@@ -59,6 +62,17 @@ A call is retried once at most, so a fault can't multiply the cost, and only if 
 | Spent budget | No |
 
 OpenRouter can also report an error inside a 200 response. It is treated as above by its numeric code, and as a server error if it has none. This handling, and the `length` check, haven't been tried against the real service.
+
+### What counts as used
+
+`leftOut` is worked out by comparing words, so punctuation, bullet markers, spacing and case don't matter.
+
+- Only each part's original wording counts, as checked: a made-up original that was blanked uses nothing. Nor does a part with no tailored wording.
+- Each part uses one place in the CV, so a line that appears twice needs two parts to use both.
+- A line is used if parts cover at least half of its words. A line that lost less than half isn't listed.
+- A heading such as "Experience" isn't listed if the result has a section with that heading. A common heading that the AI renamed isn't listed if any line under it is used. An unusual heading that was renamed is listed.
+
+It can't tell that a reworded line is still there if the AI didn't copy its original exactly: the line is then listed, and the part is flagged. This has only been tried on made-up CVs, not on real AI replies.
 
 ### Time limits
 
@@ -126,7 +140,8 @@ Response:
   "flags": [
     { "partId": "p3", "claim": "Led development", "reason": "The original says 'helped maintain'" }
   ],
-  "aiCheckCompleted": true
+  "aiCheckCompleted": true,
+  "leftOut": ["Volunteer at a community library"]
 }
 ```
 
@@ -136,9 +151,10 @@ Response:
 - Each flag points to a part's ID and gives the doubtful claim and a reason, so the page can show both versions side by side. Rejecting a flag keeps the original.
 - A part with no matching original has `""` as its original. It is always flagged, and left out unless the user accepts it.
 - `matched` lists the advert's requirements that the CV meets, and `gaps` those it doesn't.
+- `leftOut` holds the lines of the CV that no part uses, in the CV's order and without bullet markers. The server [works it out](#what-counts-as-used) and ignores any that the AI sends. The page shows it under "Left out of this version", and leaves it out of the copied text and the PDF.
 - If `aiCheckCompleted` is `false`, the page warns that the CV was only partly checked.
 
-Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps` and `flags`. In fake mode the AI check finds nothing, so `aiCheckCompleted` is `true` unless the `check-failed` scenario is chosen.
+Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps`, `flags` and `leftOut`. In fake mode the AI check finds nothing, so `aiCheckCompleted` is `true` unless the `check-failed` scenario is chosen.
 
 A 400 or 413 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
 

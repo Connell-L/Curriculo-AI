@@ -95,6 +95,31 @@ test('a build for another origin works from the allowed address only, and never 
 
 const policy = (page) => page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
 
+test('lists what was left out, only on the page', async ({ page, open, servers }) => {
+  const part = { id: 'p1', original: NAME, tailored: NAME }
+  const reply = {
+    sections: [{ heading: 'CV', entries: [{ employer: null, dates: null, qualification: null, bullets: [part] }] }],
+    matched: [],
+    gaps: [],
+    flags: [],
+    aiCheckCompleted: false,
+  }
+  const openRouter = await servers.openRouter(({ input }) => (input.parts ? { flags: [] } : reply))
+  await open({ AI_MODE: 'live', OPENROUTER_URL: openRouter.url, OPENROUTER_API_KEY: 'dummy-key' })
+  await page.setViewportSize({ width: 360, height: 640 })
+  // A long web address has nowhere to wrap.
+  const address = `https://example.com/${'long'.repeat(40)}`
+
+  await submit(page, `${NAME}\n• BSc Computer Science\n<b>${address}</b>`)
+
+  const panel = page.getByRole('region', { name: 'Left out of this version' })
+  await expect(panel.getByRole('listitem')).toHaveText(['BSc Computer Science', `<b>${address}</b>`])
+  await expect(panel.locator('b')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await button(page, 'Save as PDF').click()
+  expect((await pdfText(page)).text).toBe(`CV ${NAME}`)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true })
 

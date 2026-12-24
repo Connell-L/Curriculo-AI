@@ -137,6 +137,18 @@ class ClaimCheckerTest {
         assertThat(result.flags()).isEmpty();
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Ran the “Sunrise” project     | Ran the \"Sunrise\" project",
+            "Ran the \"Sunrise\" project   | Ran the “Sunrise” project",
+            "Ran the ‘Sunrise’ project     | Ran the 'Sunrise' project",
+    })
+    void acceptsOriginalWordingWithOtherQuoteMarks(String line, String original) {
+        var result = ClaimChecker.check(line, response(entry(null, null, null, part(original, original))));
+
+        assertThat(result.flags()).isEmpty();
+    }
+
     @Test
     void keepsTheFlagsFromTheAi() {
         var aiFlag = new TailorResponse.Flag("p1", "Led", "The original says 'helped'");

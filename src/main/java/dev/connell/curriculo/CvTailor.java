@@ -3,7 +3,6 @@ package dev.connell.curriculo;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
@@ -43,7 +42,7 @@ public class CvTailor {
 
     /**
      * Tailors the CV, then checks the result: first in code, then with a second AI call. The time limit
-     * covers both, and any retries.
+     * covers both, and any retries. Last, it lists the lines of the CV that the result leaves out.
      */
     public TailorResponse tailor(TailorRequest request) {
         long deadline = nanoTime.getAsLong() + timeLimit.toNanos();
@@ -51,7 +50,9 @@ public class CvTailor {
         // Not checked by AI yet, whatever the reply claims.
         var checked = ClaimChecker.check(request.cv(), new TailorResponse(tailored.sections(),
                 tailored.matched(), tailored.gaps(), tailored.flags(), false));
-        return aiCheck(request.cv(), checked, deadline);
+        var response = aiCheck(request.cv(), checked, deadline);
+        return new TailorResponse(response.sections(), response.matched(), response.gaps(), response.flags(),
+                response.aiCheckCompleted(), LeftOut.lines(request.cv(), response.sections()));
     }
 
     /**
@@ -78,11 +79,14 @@ public class CvTailor {
         }
     }
 
-    /** Part IDs must be unique, or accepting one part would accept another, and flags must point to a part. */
+    /**
+     * There must be a part, or the CV would come back empty. Part IDs must be unique, or accepting one part
+     * would accept another, and flags must point to a part.
+     */
     private TailorResponse readCv(String reply) {
         var response = read(reply, TailorResponse.class);
         var ids = new HashSet<String>();
-        if (!parts(response).allMatch(part -> ids.add(part.id()))
+        if (!parts(response).allMatch(part -> ids.add(part.id())) || ids.isEmpty()
                 || !response.flags().stream().allMatch(flag -> ids.contains(flag.partId()))) {
             throw invalidReply();
         }
@@ -131,12 +135,7 @@ public class CvTailor {
     }
 
     private static Stream<TailorResponse.Part> parts(TailorResponse response) {
-        return response.sections().stream()
-                .flatMap(section -> section.entries().stream())
-                .flatMap(entry -> Stream.concat(
-                        Stream.of(entry.employer(), entry.dates(), entry.qualification()),
-                        entry.bullets().stream()))
-                .filter(Objects::nonNull);
+        return TailorResponse.parts(response.sections());
     }
 
     private static AiException invalidReply() {

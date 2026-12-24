@@ -2,14 +2,20 @@ package dev.connell.curriculo;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /** The labelled CV returned by POST /api/tailor. See the API section of docs/architecture.md. */
+// The AI's reply is read into this class too. leftOut is worked out in code, so it is never read.
+@JsonIgnoreProperties(value = "leftOut", allowGetters = true)
 public record TailorResponse(
         List<Section> sections,
         List<String> matched,
         List<String> gaps,
         List<Flag> flags,
-        boolean aiCheckCompleted) {
+        boolean aiCheckCompleted,
+        List<String> leftOut) {
 
     // The constructors reject missing values, so that an incomplete AI reply counts as invalid.
     // List.copyOf rejects a null list and null items.
@@ -18,6 +24,22 @@ public record TailorResponse(
         matched = List.copyOf(matched);
         gaps = List.copyOf(gaps);
         flags = List.copyOf(flags);
+        leftOut = leftOut == null ? List.of() : List.copyOf(leftOut);
+    }
+
+    /** A response before what was left out has been worked out. */
+    public TailorResponse(List<Section> sections, List<String> matched, List<String> gaps, List<Flag> flags,
+            boolean aiCheckCompleted) {
+        this(sections, matched, gaps, flags, aiCheckCompleted, List.of());
+    }
+
+    static Stream<Part> parts(List<Section> sections) {
+        return sections.stream()
+                .flatMap(section -> section.entries().stream())
+                .flatMap(entry -> Stream.concat(
+                        Stream.of(entry.employer(), entry.dates(), entry.qualification()),
+                        entry.bullets().stream()))
+                .filter(Objects::nonNull);
     }
 
     public record Section(String heading, List<Entry> entries) {

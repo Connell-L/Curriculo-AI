@@ -98,6 +98,38 @@ test('explains a PDF it cannot use, and keeps the text in the box', async ({ pag
   await expect(box).toHaveValue(/^Wrote unit tests\nWrote unit tests\n/)
 })
 
+test("doesn't blame the file if the code for reading it can't be loaded", async ({ page, open }) => {
+  await open()
+  await page.route('**/assets/read*.js', (route) => route.abort())
+
+  await page.getByLabel('Fill in from a Word or PDF file').setInputFiles(sample('docx'))
+
+  await expect(page.getByText("The part of this page that reads files couldn't be loaded.")).toBeVisible()
+})
+
+test('a file still being read does not replace a CV that has been submitted', async ({ page, open }) => {
+  await open()
+  let load
+  const held = new Promise((resolve) => (load = resolve))
+  await page.route('**/assets/readDocx*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  const loaded = page.waitForResponse('**/assets/readDocx*.js')
+
+  await page.getByLabel('Fill in from a Word or PDF file').setInputFiles(sample('docx'))
+  await expect(page.getByText('Reading the file…')).toBeVisible()
+  await submit(page, NAME)
+  await expect(resultHeading(page)).toBeVisible()
+  load()
+  await (await loaded).finished()
+  await page.getByRole('button', { name: 'Tailor another CV' }).click()
+
+  // Long enough for the file to have been read.
+  await page.waitForTimeout(500)
+  await expect(page.getByLabel('Your CV')).toHaveValue(NAME)
+})
+
 function longDocx() {
   const files = {
     '_rels/.rels': '<Relationships><Relationship Id="r1" Type="x/officeDocument" Target="word/document.xml"/></Relationships>',

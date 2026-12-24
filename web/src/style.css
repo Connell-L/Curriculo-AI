@@ -177,8 +177,9 @@ label {
   cursor: pointer;
 }
 
+/* Not hidden, or screen readers could miss the first message. */
 .cv-file p:empty {
-  display: none;
+  margin: 0;
 }
 
 .file-message {

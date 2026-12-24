@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FileProblem, readCvFile } from './cvFile.js'
 
 /** Lets the user fill in the CV box from a file, which stays on their computer. */
 export default function CvFile({ onText }) {
   const [status, setStatus] = useState({ message: '' })
   const latest = useRef(null)
+
+  // Once the form is gone, because the user submitted it, a file still being read must not change the CV.
+  useEffect(() => () => (latest.current = null), [])
 
   async function read(event) {
     const file = event.target.files[0]

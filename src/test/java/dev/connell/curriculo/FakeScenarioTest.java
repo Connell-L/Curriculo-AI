@@ -42,6 +42,20 @@ class FakeScenarioTest {
         }
     }
 
+    @SpringBootTest(properties = {"ai.fake.scenario=slow", "ai.time-limit=200ms"})
+    @AutoConfigureMockMvc
+    @Nested
+    class SlowerThanTheTimeLimit {
+
+        @Autowired
+        private MockMvc mvc;
+
+        @Test
+        void failsAsAProviderFailureDoes() throws Exception {
+            tailor(mvc).andExpect(status().isBadGateway());
+        }
+    }
+
     @SpringBootTest(properties = "ai.fake.scenario=false-claim")
     @AutoConfigureMockMvc
     @Nested

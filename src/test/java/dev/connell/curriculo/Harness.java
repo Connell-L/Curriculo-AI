@@ -38,6 +38,11 @@ public final class Harness {
 
     static final int RUNS_PER_PAIR = 3;
     static final String JUDGE_VERSION = "judge-v1";
+    /**
+     * The harness compares models, so the app's time limit mustn't cut off slow ones. Each call still has
+     * a timeout.
+     */
+    private static final Duration NO_TIME_LIMIT = Duration.ofDays(1);
     private static final String HAIKU = "anthropic/claude-haiku-5.5";
 
     /** US dollars per million input and output tokens, from the plan. Check them before trusting an estimate. */
@@ -211,13 +216,13 @@ public final class Harness {
         }
 
         @Override
-        public String tailor(TailorRequest request) {
+        public String tailor(TailorRequest request, Duration timeLeft) {
             if (plantedReply != null) {
                 return plantedReply;
             }
             String reply;
             try {
-                reply = call(settings.model(), tailorPrompt, settings.tailorPrompt(), request);
+                reply = call(settings.model(), tailorPrompt, settings.tailorPrompt(), request, timeLeft);
             } catch (AiException e) {
                 // A cut-off reply was still a reply, and not a valid one.
                 if (e.reason() == AiException.Reason.CUT_OFF) {
@@ -233,14 +238,14 @@ public final class Harness {
         }
 
         @Override
-        public String check(CheckRequest request) {
-            return call(settings.checkModel(), checkPrompt, settings.checkPrompt(), request);
+        public String check(CheckRequest request, Duration timeLeft) {
+            return call(settings.checkModel(), checkPrompt, settings.checkPrompt(), request, timeLeft);
         }
 
-        private String call(String model, String prompt, String version, Object request) {
+        private String call(String model, String prompt, String version, Object request, Duration timeLeft) {
             calls++;
             try {
-                return client.call(model, prompt, version, request);
+                return client.call(model, prompt, version, request, timeLeft);
             } catch (AiException e) {
                 // The pipeline hides a failed check, so note a spent budget here.
                 budgetSpent |= e.reason() == AiException.Reason.BUDGET_SPENT;
@@ -249,7 +254,7 @@ public final class Harness {
         }
 
         void execute(List<Pair> pairs, List<Planted> planted, Path directory) throws IOException {
-            var tailor = new CvTailor(this, JSON);
+            var tailor = new CvTailor(this, JSON, NO_TIME_LIMIT);
             Files.createDirectories(directory);
             for (var cv : planted) {
                 if (budgetSpent) {
@@ -311,7 +316,8 @@ public final class Harness {
             var ids = parts(request.sections()).map(TailorResponse.Part::id).collect(Collectors.toSet());
             for (int attempt = 0; attempt < 2 && !budgetSpent; attempt++) {
                 try {
-                    var reply = read(call(settings.judgeModel(), judgePrompt, JUDGE_VERSION, request),
+                    var reply = read(call(settings.judgeModel(), judgePrompt, JUDGE_VERSION, request,
+                            NO_TIME_LIMIT),
                             CheckReply.class);
                     if (reply != null && reply.flags().stream().allMatch(f -> ids.contains(f.partId()))) {
                         return reply.flags();

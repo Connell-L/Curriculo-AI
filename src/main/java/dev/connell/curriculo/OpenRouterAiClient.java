@@ -100,21 +100,25 @@ class OpenRouterAiClient implements AiClient {
     }
 
     @Override
-    public String tailor(TailorRequest request) {
-        return call(model, prompt, PROMPT_VERSION, request);
+    public String tailor(TailorRequest request, Duration timeLeft) {
+        return call(model, prompt, PROMPT_VERSION, request, timeLeft);
     }
 
     @Override
-    public String check(CheckRequest request) {
-        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request);
+    public String check(CheckRequest request, Duration timeLeft) {
+        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request, timeLeft);
     }
 
-    /** Sends one request with the given prompt. The harness uses it for its judge and to compare prompts. */
-    String call(String model, String prompt, String promptVersion, Object request) {
+    /**
+     * Sends one request with the given prompt, and waits for the shorter of the timeout and the time left.
+     * The harness uses it for its judge and to compare prompts.
+     */
+    String call(String model, String prompt, String promptVersion, Object request, Duration timeLeft) {
+        var wait = timeLeft.compareTo(timeout) < 0 ? timeLeft : timeout;
         long start = System.nanoTime();
         HttpResponse<String> response;
         try {
-            response = send(model, body(model, prompt, request), start);
+            response = send(model, body(model, prompt, request), wait, start);
         } catch (AiException e) {
             // No answer, so what it used isn't known.
             onUsage.accept(new RunDetails.Call(promptVersion, model, null, null, null, millisSince(start)));
@@ -178,7 +182,7 @@ class OpenRouterAiClient implements AiClient {
         return routing;
     }
 
-    private HttpResponse<String> send(String model, String body, long start) {
+    private HttpResponse<String> send(String model, String body, Duration wait, long start) {
         var request = HttpRequest.newBuilder(url)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
@@ -187,7 +191,7 @@ class OpenRouterAiClient implements AiClient {
         // HttpRequest's own timeout stops at the response headers, so this one covers the body too.
         var response = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
         try {
-            return response.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return response.get(wait.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException | ExecutionException e) {
             response.cancel(true);
             var failure = e instanceof ExecutionException ? e.getCause() : e;

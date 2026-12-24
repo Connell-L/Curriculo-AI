@@ -1,0 +1,12 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: curriculo-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_MODE
+        value: fake
+      - key: ALLOWED_ORIGIN
+        value: https://connell-l.github.io

@@ -40,6 +40,13 @@ To see how failures look, set `AI_FAKE_SCENARIO` to `slow`, `false-claim`, `inva
 AI_FAKE_SCENARIO=false-claim ./mvnw spring-boot:run
 ```
 
+## Deployment
+
+- **Backend:** Render, from [`render.yaml`](render.yaml) and the [`Dockerfile`](Dockerfile), in fake mode.
+- **Page:** GitHub Pages, from the **Deploy page** workflow, which is run by hand. It needs the repository variable `VITE_API_URL`: the backend's address.
+
+Browsers may call the backend from one other origin only, set by `ALLOWED_ORIGIN` (default `https://connell-l.github.io`). `npm run dev` needs no setting.
+
 ## Test it
 
 ```bash

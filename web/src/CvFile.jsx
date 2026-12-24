@@ -33,11 +33,11 @@ export default function CvFile({ onText }) {
 
   return (
     <div className="cv-file">
-      <label htmlFor="cv-file">Fill in from a Word file</label>
+      <label htmlFor="cv-file">Fill in from a Word or PDF file</label>
       <input
         id="cv-file"
         type="file"
-        accept=".docx"
+        accept=".docx,.pdf"
         aria-describedby="cv-file-hint"
         // So that choosing the same file again, after changing it, reads it again.
         onClick={(event) => (event.target.value = '')}

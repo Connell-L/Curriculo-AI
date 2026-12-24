@@ -21,7 +21,7 @@ Reply with one JSON object and nothing else: no Markdown and no commentary.
           "employer": {"id": "p1", "original": "Acme Ltd", "tailored": "Acme Ltd"},
           "dates": {"id": "p2", "original": "Jan 2020 to Mar 2023", "tailored": "Jan 2020 to Mar 2023"},
           "qualification": null,
-          "bullets": [{"id": "p3", "original": "Helped maintain Java services", "tailored": "Maintained Java services with the team"}]
+          "bullets": [{"id": "p3", "original": "Helped maintain Java services", "tailored": "Helped to maintain Java services"}]
         }
       ]
     }

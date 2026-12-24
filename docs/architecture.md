@@ -54,7 +54,7 @@ A failed AI call or invalid JSON is retried once at most, so a fault can't multi
 { "cv": "text", "advert": "text" }
 ```
 
-Response, in outline:
+Response:
 
 ```json
 {
@@ -63,16 +63,27 @@ Response, in outline:
       "heading": "Experience",
       "entries": [
         {
-          "parts": [
-            { "id": "p1", "type": "employer", "original": "Acme Ltd", "tailored": "Acme Ltd" },
-            { "id": "p2", "type": "date", "original": "Jan 2020", "tailored": "Jan 2020" },
+          "employer": { "id": "p1", "original": "Acme Ltd", "tailored": "Acme Ltd" },
+          "dates": { "id": "p2", "original": "Jan 2020 to Mar 2023", "tailored": "Jan 2020 to Mar 2023" },
+          "qualification": null,
+          "bullets": [
             {
               "id": "p3",
-              "type": "bullet",
               "original": "Helped maintain Java services",
               "tailored": "Led development of Java services"
             }
           ]
+        }
+      ]
+    },
+    {
+      "heading": "Education",
+      "entries": [
+        {
+          "employer": null,
+          "dates": { "id": "p4", "original": "2019", "tailored": "2019" },
+          "qualification": { "id": "p5", "original": "BSc Computer Science", "tailored": "BSc Computer Science" },
+          "bullets": []
         }
       ]
     }
@@ -86,10 +97,17 @@ Response, in outline:
 }
 ```
 
-- Every part has an ID, a type, its original wording and its tailored wording. Types let code find the employers, dates and qualifications to check.
-- Each flag points to a part, so the page can show both versions side by side. Rejecting a flag keeps the original.
-- A part with no matching original is always flagged, and left out unless the user accepts it.
+- A section has a heading and entries. An entry is one job, course or block of text.
+- `employer`, `dates` and `qualification` are separate fields so code can check them. Each is `null` if it doesn't apply. All other text, such as a job title or a skill, goes in `bullets`.
+- Every part has an ID that is unique in the response, its original wording and its tailored wording.
+- Each flag points to a part's ID and gives the doubtful claim and a reason, so the page can show both versions side by side. Rejecting a flag keeps the original.
+- A part with no matching original has `""` as its original. It is always flagged, and left out unless the user accepts it.
+- `matched` lists the advert's requirements that the CV meets, and `gaps` those it doesn't.
 - If `aiCheckCompleted` is `false`, the page warns that the CV was only partly checked.
+
+Until the AI is connected, the response is a placeholder: one section headed `CV`, with each non-blank line of the CV as an unchanged bullet, empty `matched`, `gaps` and `flags`, and `aiCheckCompleted` set to `false`.
+
+A 400 response is in the [problem details](https://www.rfc-editor.org/rfc/rfc9457) format, with the reason in `detail`. Lengths are counted as Java and JavaScript count them, so an emoji counts as two.
 
 | Status | Meaning |
 |---|---|

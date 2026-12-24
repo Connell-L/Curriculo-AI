@@ -41,16 +41,16 @@ class FakeAiClient implements AiClient {
     }
 
     @Override
-    public String tailor(TailorRequest request) {
-        return timed("tailor", () -> tailored(request));
+    public String tailor(TailorRequest request, Duration timeLeft) {
+        return timed("tailor", () -> tailored(request, timeLeft));
     }
 
-    private String tailored(TailorRequest request) {
+    private String tailored(TailorRequest request, Duration timeLeft) {
         return switch (scenario) {
             // Only the check fails in CHECK_FAILED.
             case OK, CHECK_FAILED -> reply(request.cv(), false);
             case SLOW -> {
-                pause();
+                pause(timeLeft);
                 yield reply(request.cv(), false);
             }
             case FALSE_CLAIM -> reply(request.cv(), true);
@@ -62,7 +62,7 @@ class FakeAiClient implements AiClient {
 
     /** Finds nothing to flag, unless the scenario is a failed check. */
     @Override
-    public String check(CheckRequest request) {
+    public String check(CheckRequest request, Duration timeLeft) {
         return timed("check", this::checked);
     }
 
@@ -103,12 +103,17 @@ class FakeAiClient implements AiClient {
                 new TailorResponse(List.of(section), List.of(), List.of(), flags, false));
     }
 
-    private void pause() {
+    /** Gives up when the time runs out, as a real call would. */
+    private void pause(Duration timeLeft) {
+        boolean tooSlow = delay.compareTo(timeLeft) > 0;
         try {
-            Thread.sleep(delay);
+            Thread.sleep(tooSlow ? timeLeft : delay);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting", e);
+        }
+        if (tooSlow) {
+            throw new AiException(AiException.Reason.UNAVAILABLE);
         }
     }
 }

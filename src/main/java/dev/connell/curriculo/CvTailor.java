@@ -1,14 +1,18 @@
 package dev.connell.curriculo;
 
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Supplier;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import tools.jackson.core.JacksonException;
@@ -21,31 +25,56 @@ public class CvTailor {
 
     private final AiClient ai;
     private final JsonMapper json;
+    private final Duration timeLimit;
+    private final LongSupplier nanoTime;
 
-    public CvTailor(AiClient ai, JsonMapper json) {
-        this.ai = ai;
-        this.json = json;
+    @Autowired
+    public CvTailor(AiClient ai, JsonMapper json, @Value("${ai.time-limit}") Duration timeLimit) {
+        this(ai, json, timeLimit, System::nanoTime);
     }
 
-    /** Tailors the CV, then checks the result: first in code, then with a second AI call. */
+    /** Tests pass their own clock, so that they needn't wait. */
+    CvTailor(AiClient ai, JsonMapper json, Duration timeLimit, LongSupplier nanoTime) {
+        this.ai = ai;
+        this.json = json;
+        this.timeLimit = timeLimit;
+        this.nanoTime = nanoTime;
+    }
+
+    /**
+     * Tailors the CV, then checks the result: first in code, then with a second AI call. The time limit
+     * covers both, and any retries.
+     */
     public TailorResponse tailor(TailorRequest request) {
-        var tailored = retryOnce(() -> readCv(ai.tailor(request)));
+        long deadline = nanoTime.getAsLong() + timeLimit.toNanos();
+        var tailored = retryOnce(deadline, timeLeft -> readCv(ai.tailor(request, timeLeft)));
         // Not checked by AI yet, whatever the reply claims.
         var checked = ClaimChecker.check(request.cv(), new TailorResponse(tailored.sections(),
                 tailored.matched(), tailored.gaps(), tailored.flags(), false));
-        return aiCheck(request.cv(), checked);
+        return aiCheck(request.cv(), checked, deadline);
     }
 
-    /** A failed call or an invalid reply is retried once. A spent budget isn't, as it would fail again. */
-    private <T> T retryOnce(Supplier<T> attempt) {
+    /**
+     * A call is retried once at most, and only if it could succeed the second time. The attempt is given
+     * the time left, and isn't started if there is none.
+     */
+    private <T> T retryOnce(long deadline, Function<Duration, T> attempt) {
+        long start = nanoTime.getAsLong();
+        var timeLeft = Duration.ofNanos(deadline - start);
+        if (!timeLeft.isPositive()) {
+            throw new AiException(AiException.Reason.UNAVAILABLE);
+        }
         try {
-            return attempt.get();
+            return attempt.apply(timeLeft);
         } catch (AiException e) {
-            if (e.reason() != AiException.Reason.UNAVAILABLE
-                    && e.reason() != AiException.Reason.INVALID_REPLY) {
+            long now = nanoTime.getAsLong();
+            var retryTimeLeft = Duration.ofNanos(deadline - now);
+            // A retry is the same call again, so it is taken to fit only if there is more time left than
+            // the failed one took. A retry cut off by the limit might be paid for and give nothing.
+            if (!e.reason().retryable() || retryTimeLeft.compareTo(Duration.ofNanos(now - start)) <= 0) {
                 throw e;
             }
-            return attempt.get();
+            return attempt.apply(retryTimeLeft);
         }
     }
 
@@ -76,15 +105,15 @@ public class CvTailor {
      * Adds the AI check's flags. If the check fails for any reason, the response is returned as it was,
      * with aiCheckCompleted false, so that the user still gets the CV.
      */
-    private TailorResponse aiCheck(String cv, TailorResponse response) {
+    private TailorResponse aiCheck(String cv, TailorResponse response, long deadline) {
         // Unchanged parts can't be exaggerated, and parts with no original are already flagged.
         var request = new CheckRequest(cv, parts(response)
                 .filter(part -> !part.original().isEmpty() && !part.tailored().equals(part.original()))
                 .toList());
         var ids = request.parts().stream().map(TailorResponse.Part::id).collect(Collectors.toSet());
         try {
-            var reply = retryOnce(() -> {
-                var answer = read(ai.check(request), CheckReply.class);
+            var reply = retryOnce(deadline, timeLeft -> {
+                var answer = read(ai.check(request, timeLeft), CheckReply.class);
                 // Every flag must say which part it means and why.
                 if (!answer.flags().stream()
                         .allMatch(flag -> ids.contains(flag.partId()) && !flag.reason().isBlank())) {

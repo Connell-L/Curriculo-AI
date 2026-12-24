@@ -46,7 +46,38 @@ flowchart LR
 
 Extraction and rewriting share one call to save money. If the harness shows that splitting them improves quality, revisit this.
 
-A failed AI call or invalid JSON is retried once at most, so a fault can't multiply the cost. If the AI check still fails, the CV is returned with the code checks applied and a warning that the AI check didn't run.
+A call is retried once at most, so a fault can't multiply the cost, and only if a second try could succeed. If the AI check still fails, the CV is returned with the code checks applied and a warning that the AI check didn't run.
+
+| Failure | Retried |
+|---|---|
+| Timeout or failed connection | Yes |
+| Server error (5xx) or 408 from OpenRouter | Yes |
+| Invalid or empty reply | Yes |
+| Any other 4xx, such as a wrong key (401) or an unknown model (404) | No |
+| Rate limit (429) | No. There is no pause and retry |
+| Reply cut off at the output token limit (`finish_reason` of `length`) | No. It is logged, without its text, and record mode doesn't save it |
+| Spent budget | No |
+
+OpenRouter can also report an error inside a 200 response. It is treated as above by its numeric code, and as a server error if it has none. This handling, and the `length` check, haven't been tried against the real service.
+
+### Time limits
+
+One request has 110 seconds (`AI_TIME_LIMIT`) for both calls and any retries. Each call waits for the shorter of `AI_TIMEOUT` and the time left.
+
+- A retry is skipped unless there is more time left than the failed call took, as it is the same call again. With the default settings, a call that runs to the 90 second timeout isn't retried.
+- If time runs out in tailoring, the request fails with a 502. If it runs out in the AI check, the CV is returned as partly checked.
+- The backend still carries on if the visitor leaves, up to this limit. The page has no cancel button.
+- A call given up on may still be charged, and adds nothing to the app's daily spending count.
+- The [test harness](#test-harness) has no overall limit, only 180 seconds for each call, so a run it completes could be too slow for the app. Compare the time per run in its report with this limit.
+
+The limit is meant to end before anything in front of the backend gives up:
+
+| Service | Its own limit on a request |
+|---|---|
+| Render | 100 minutes for a response, according to [its article](https://render.com/articles/why-does-my-render-app-time-out-after-30-seconds), read on 24 December 2026 |
+| Cloudflare, in front of Render | **Unconfirmed:** 120 or 125 seconds to wait for a response ([Proxy Read Timeout](https://developers.cloudflare.com/fundamentals/reference/connection-limits/), then [error 524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)). These pages couldn't be opened, so this comes from web search results, which disagree |
+
+Cloudflare's wait may include the time Render takes to wake a sleeping service, which would leave less than 110 seconds. None of this has been tried on a deployment.
 
 ## API
 
@@ -116,7 +147,7 @@ A 400 or 413 response is in the [problem details](https://www.rfc-editor.org/rfc
 | 400 | Input missing or too long |
 | 413 | The request body is over 200,000 bytes |
 | 429 | This visitor's daily limit is reached |
-| 502 | The tailoring call failed or returned invalid output |
+| 502 | The tailoring call failed, ran out of time or returned invalid output |
 | 503 | The daily or monthly budget is used up; the page offers the saved sample instead. See [limits and errors](#key-limits-and-errors) for what OpenRouter returns |
 
 `GET /api/health` wakes the backend. It returns the AI mode, so the page can say where the user's text goes, and the limits, so the page can state and check the ones the server applies:

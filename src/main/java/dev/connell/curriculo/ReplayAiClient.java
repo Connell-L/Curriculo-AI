@@ -26,12 +26,12 @@ class ReplayAiClient implements AiClient {
     }
 
     @Override
-    public String tailor(TailorRequest request) {
+    public String tailor(TailorRequest request, Duration timeLeft) {
         return saved(model, OpenRouterAiClient.PROMPT_VERSION, request);
     }
 
     @Override
-    public String check(CheckRequest request) {
+    public String check(CheckRequest request, Duration timeLeft) {
         return saved(checkModel, OpenRouterAiClient.CHECK_PROMPT_VERSION, request);
     }
 

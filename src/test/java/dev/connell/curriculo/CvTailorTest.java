@@ -3,7 +3,9 @@ package dev.connell.curriculo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,9 +44,9 @@ class CvTailorTest {
             """
     })
     void rejectsAReplyThatIsNotACompleteCv(String reply) {
-        var tailor = new CvTailor(client(request -> reply), new JsonMapper());
+        var cvTailor = tailor(client(request -> reply));
 
-        assertThatThrownBy(() -> tailor.tailor(new TailorRequest("Sam Example", "Java developer")))
+        assertThatThrownBy(() -> cvTailor.tailor(new TailorRequest("Sam Example", "Java developer")))
                 .isInstanceOfSatisfying(AiException.class,
                         e -> assertThat(e.reason()).isEqualTo(AiException.Reason.INVALID_REPLY));
     }
@@ -55,24 +57,25 @@ class CvTailorTest {
     @Test
     void retriesAnInvalidReplyOnceAndDoesNotTrustItsAiCheckClaim() {
         var replies = new ArrayDeque<>(List.of("not JSON", VALID));
-        var tailor = new CvTailor(client(request -> replies.remove(), request -> "no check"), new JsonMapper());
+        var cvTailor = tailor(client(request -> replies.remove(), request -> "no check"));
 
-        var response = tailor.tailor(new TailorRequest("Sam Example", "Java developer"));
+        var response = cvTailor.tailor(new TailorRequest("Sam Example", "Java developer"));
 
         assertThat(replies).isEmpty();
         assertThat(response.aiCheckCompleted()).isFalse();
     }
 
     @ParameterizedTest
-    @CsvSource({"UNAVAILABLE, 2", "INVALID_REPLY, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    @CsvSource({"UNAVAILABLE, 2", "INVALID_REPLY, 2", "REJECTED, 1", "CUT_OFF, 1", "BUDGET_SPENT, 1",
+            "NOT_RECORDED, 1"})
     void retriesOnlyWhatASecondCallCouldFix(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
-        var tailor = new CvTailor(client(request -> {
+        var cvTailor = tailor(client(request -> {
             calls.incrementAndGet();
             throw new AiException(reason);
-        }), new JsonMapper());
+        }));
 
-        assertThatThrownBy(() -> tailor.tailor(new TailorRequest("Sam Example", "Java developer")))
+        assertThatThrownBy(() -> cvTailor.tailor(new TailorRequest("Sam Example", "Java developer")))
                 .isInstanceOf(AiException.class);
         assertThat(calls).hasValue(expectedCalls);
     }
@@ -91,12 +94,12 @@ class CvTailorTest {
     @Test
     void sendsOnlyRewordedPartsToTheCheckAndAddsItsFlags() {
         var checked = new AtomicReference<CheckRequest>();
-        var tailor = new CvTailor(client(request -> REWORDED, request -> {
+        var cvTailor = tailor(client(request -> REWORDED, request -> {
             checked.set(request);
             return FLAG;
-        }), new JsonMapper());
+        }));
 
-        var response = tailor.tailor(CV);
+        var response = cvTailor.tailor(CV);
 
         assertThat(checked.get().cv()).isEqualTo(CV.cv());
         assertThat(checked.get().parts()).extracting(TailorResponse.Part::id).containsExactly("p1");
@@ -116,12 +119,12 @@ class CvTailorTest {
     })
     void returnsTheCvAsNotFullyCheckedIfTheCheckReplyIsInvalidTwice(String reply) {
         var calls = new AtomicInteger();
-        var tailor = new CvTailor(client(request -> REWORDED, request -> {
+        var cvTailor = tailor(client(request -> REWORDED, request -> {
             calls.incrementAndGet();
             return reply;
-        }), new JsonMapper());
+        }));
 
-        var response = tailor.tailor(CV);
+        var response = cvTailor.tailor(CV);
 
         assertThat(calls).hasValue(2);
         assertThat(response.aiCheckCompleted()).isFalse();
@@ -130,15 +133,15 @@ class CvTailorTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"UNAVAILABLE, 2", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
+    @CsvSource({"UNAVAILABLE, 2", "REJECTED, 1", "CUT_OFF, 1", "BUDGET_SPENT, 1", "NOT_RECORDED, 1"})
     void keepsTheCodeChecksWhenTheCheckCallFails(AiException.Reason reason, int expectedCalls) {
         var calls = new AtomicInteger();
-        var tailor = new CvTailor(client(request -> REWORDED.replace("Led Java", "Led 7 Java"), request -> {
+        var cvTailor = tailor(client(request -> REWORDED.replace("Led Java", "Led 7 Java"), request -> {
             calls.incrementAndGet();
             throw new AiException(reason);
-        }), new JsonMapper());
+        }));
 
-        var response = tailor.tailor(CV);
+        var response = cvTailor.tailor(CV);
 
         assertThat(calls).hasValue(expectedCalls);
         assertThat(response.aiCheckCompleted()).isFalse();
@@ -148,9 +151,109 @@ class CvTailorTest {
     @Test
     void retriesAFailedCheckOnce() {
         var replies = new ArrayDeque<>(List.of("not JSON", FLAG));
-        var tailor = new CvTailor(client(request -> REWORDED, request -> replies.remove()), new JsonMapper());
+        var cvTailor = tailor(client(request -> REWORDED, request -> replies.remove()));
 
-        assertThat(tailor.tailor(CV).aiCheckCompleted()).isTrue();
+        assertThat(cvTailor.tailor(CV).aiCheckCompleted()).isTrue();
+    }
+
+    @Test
+    void makesFourCallsAtMost() {
+        var calls = new AtomicInteger();
+        var tailorReplies = new ArrayDeque<>(List.of("not JSON", REWORDED));
+        var cvTailor = tailor(client(request -> {
+            calls.incrementAndGet();
+            return tailorReplies.remove();
+        }, request -> {
+            calls.incrementAndGet();
+            return "not JSON";
+        }));
+
+        assertThat(cvTailor.tailor(CV).aiCheckCompleted()).isFalse();
+        assertThat(calls).hasValue(4);
+    }
+
+    private static final Duration LIMIT = Duration.ofSeconds(110);
+
+    private static CvTailor tailor(AiClient client) {
+        return new CvTailor(client, new JsonMapper(), LIMIT);
+    }
+
+    /** A call that takes some seconds of a made-up clock, then fails or replies. */
+    private record Step(int seconds, String reply) {}
+
+    /** Runs the pipeline with calls that take the given times, and notes the time each was allowed. */
+    private static final class Timed implements AiClient {
+
+        private long nanos = 12345;
+        private final ArrayDeque<Step> tailorSteps;
+        private final ArrayDeque<Step> checkSteps;
+        private final List<Long> tailorTimeLeft = new ArrayList<>();
+        private final List<Long> checkTimeLeft = new ArrayList<>();
+
+        Timed(List<Step> tailorSteps, List<Step> checkSteps) {
+            this.tailorSteps = new ArrayDeque<>(tailorSteps);
+            this.checkSteps = new ArrayDeque<>(checkSteps);
+        }
+
+        TailorResponse run() {
+            return new CvTailor(this, new JsonMapper(), LIMIT, () -> nanos).tailor(CV);
+        }
+
+        @Override
+        public String tailor(TailorRequest request, Duration timeLeft) {
+            tailorTimeLeft.add(timeLeft.toSeconds());
+            return take(tailorSteps.remove());
+        }
+
+        @Override
+        public String check(CheckRequest request, Duration timeLeft) {
+            checkTimeLeft.add(timeLeft.toSeconds());
+            return take(checkSteps.remove());
+        }
+
+        /** A null reply is a failed call. */
+        private String take(Step step) {
+            nanos += Duration.ofSeconds(step.seconds()).toNanos();
+            if (step.reply() == null) {
+                throw new AiException(AiException.Reason.UNAVAILABLE);
+            }
+            return step.reply();
+        }
+    }
+
+    @Test
+    void givesEachCallTheTimeLeft() {
+        var ai = new Timed(List.of(new Step(30, null), new Step(40, REWORDED)),
+                List.of(new Step(5, null), new Step(5, FLAG)));
+
+        assertThat(ai.run().aiCheckCompleted()).isTrue();
+        assertThat(ai.tailorTimeLeft).containsExactly(110L, 80L);
+        assertThat(ai.checkTimeLeft).containsExactly(40L, 35L);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"54, 2", "55, 1", "90, 1", "110, 1", "200, 1"})
+    void skipsARetryThatWouldNotFit(int seconds, int expectedCalls) {
+        var ai = new Timed(List.of(new Step(seconds, null), new Step(1, null)), List.of());
+
+        assertThatThrownBy(ai::run)
+                .isInstanceOfSatisfying(AiException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AiException.Reason.UNAVAILABLE));
+        assertThat(ai.tailorTimeLeft).hasSize(expectedCalls);
+    }
+
+    @ParameterizedTest
+    // The time tailoring takes, the time each check takes, and the checks made before time runs out.
+    @CsvSource({"110, 1, 0", "100, 10, 1", "60, 30, 1"})
+    void returnsTheCvAsPartlyCheckedIfTimeRunsOut(int tailoring, int checking, int checks) {
+        var ai = new Timed(List.of(new Step(tailoring, REWORDED)),
+                List.of(new Step(checking, null), new Step(checking, FLAG)));
+
+        var response = ai.run();
+
+        assertThat(response.aiCheckCompleted()).isFalse();
+        assertThat(response.sections()).isNotEmpty();
+        assertThat(ai.checkTimeLeft).hasSize(checks);
     }
 
     private static AiClient client(Function<TailorRequest, String> tailor) {
@@ -160,12 +263,12 @@ class CvTailorTest {
     private static AiClient client(Function<TailorRequest, String> tailor, Function<CheckRequest, String> check) {
         return new AiClient() {
             @Override
-            public String tailor(TailorRequest request) {
+            public String tailor(TailorRequest request, Duration timeLeft) {
                 return tailor.apply(request);
             }
 
             @Override
-            public String check(CheckRequest request) {
+            public String check(CheckRequest request, Duration timeLeft) {
                 return check.apply(request);
             }
         };

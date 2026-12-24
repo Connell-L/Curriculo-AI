@@ -42,6 +42,9 @@ class OpenRouterAiClient implements AiClient {
     static final String CHECK_PROMPT_VERSION = "check-v1";
     static final String CHECK_PROMPT = "prompts/" + CHECK_PROMPT_VERSION + ".txt";
 
+    /** For an error inside a 200 response that gives no code, which is treated as a provider failure. */
+    private static final int NO_CODE = 0;
+
     private static final Logger log = LoggerFactory.getLogger(OpenRouterAiClient.class);
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -97,21 +100,25 @@ class OpenRouterAiClient implements AiClient {
     }
 
     @Override
-    public String tailor(TailorRequest request) {
-        return call(model, prompt, PROMPT_VERSION, request);
+    public String tailor(TailorRequest request, Duration timeLeft) {
+        return call(model, prompt, PROMPT_VERSION, request, timeLeft);
     }
 
     @Override
-    public String check(CheckRequest request) {
-        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request);
+    public String check(CheckRequest request, Duration timeLeft) {
+        return call(checkModel, checkPrompt, CHECK_PROMPT_VERSION, request, timeLeft);
     }
 
-    /** Sends one request with the given prompt. The harness uses it for its judge and to compare prompts. */
-    String call(String model, String prompt, String promptVersion, Object request) {
+    /**
+     * Sends one request with the given prompt, and waits for the shorter of the timeout and the time left.
+     * The harness uses it for its judge and to compare prompts.
+     */
+    String call(String model, String prompt, String promptVersion, Object request, Duration timeLeft) {
+        var wait = timeLeft.compareTo(timeout) < 0 ? timeLeft : timeout;
         long start = System.nanoTime();
         HttpResponse<String> response;
         try {
-            response = send(model, body(model, prompt, request), start);
+            response = send(model, body(model, prompt, request), wait, start);
         } catch (AiException e) {
             // No answer, so what it used isn't known.
             onUsage.accept(new RunDetails.Call(promptVersion, model, null, null, null, millisSince(start)));
@@ -131,7 +138,19 @@ class OpenRouterAiClient implements AiClient {
         if (response.statusCode() != 200) {
             throw error(response.statusCode(), body.path("error"));
         }
-        var content = body.path("choices").path(0).path("message").path("content").asString("");
+        var choice = body.path("choices").path(0);
+        // OpenRouter can also report a failure inside a 200 response, for the request or for one choice.
+        var failure = body.path("error").isObject() ? body.path("error") : choice.path("error");
+        if (failure.isObject()) {
+            throw error(failure.path("code").asInt(NO_CODE), failure);
+        }
+        // Checked first, as a cut-off reply is empty or half a JSON document.
+        if (choice.path("finish_reason").asString("").equals("length")) {
+            log.warn("AI reply cut off at the token limit: prompt={} model={} max_output_tokens={}",
+                    promptVersion, model, maxOutputTokens);
+            throw new AiException(AiException.Reason.CUT_OFF);
+        }
+        var content = choice.path("message").path("content").asString("");
         if (content.isBlank()) {
             throw providerError();
         }
@@ -163,7 +182,7 @@ class OpenRouterAiClient implements AiClient {
         return routing;
     }
 
-    private HttpResponse<String> send(String model, String body, long start) {
+    private HttpResponse<String> send(String model, String body, Duration wait, long start) {
         var request = HttpRequest.newBuilder(url)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
@@ -172,7 +191,7 @@ class OpenRouterAiClient implements AiClient {
         // HttpRequest's own timeout stops at the response headers, so this one covers the body too.
         var response = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
         try {
-            return response.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return response.get(wait.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException | ExecutionException e) {
             response.cancel(true);
             var failure = e instanceof ExecutionException ? e.getCause() : e;
@@ -195,13 +214,20 @@ class OpenRouterAiClient implements AiClient {
         }
     }
 
-    /** 402 is out of credit. 403 is a spent budget, but can mean other things too. */
+    /**
+     * The status is the response's, or the code of an error inside a 200 response. 402 is out of credit.
+     * 403 is a spent budget, but can mean other things too. 408 is a timeout. Any other status below 500,
+     * 429 included, would most likely fail again if retried at once.
+     */
     private static AiException error(int status, JsonNode error) {
         var message = error.path("message").asString("").toLowerCase();
         if (status == 402 || status == 403 && (message.contains("limit") || message.contains("budget"))) {
             return new AiException(AiException.Reason.BUDGET_SPENT);
         }
-        return providerError();
+        if (status == NO_CODE || status == 408 || status >= 500) {
+            return providerError();
+        }
+        return new AiException(AiException.Reason.REJECTED);
     }
 
     private static AiException providerError() {

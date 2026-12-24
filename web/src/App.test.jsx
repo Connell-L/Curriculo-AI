@@ -149,3 +149,96 @@ test('explains a network failure', async () => {
 
   expect(screen.getByRole('alert').textContent).toContain("Couldn't reach the server")
 })
+
+// What the backend returned in fake mode with AI_FAKE_SCENARIO=false-claim.
+const falseClaimReply = {
+  sections: [
+    {
+      heading: 'CV',
+      entries: [
+        {
+          employer: null,
+          dates: null,
+          qualification: null,
+          bullets: [
+            part('p1', 'Helped maintain Java services', 'Helped maintain Java services, leading a team of 5'),
+            part('p2', 'Wrote unit tests'),
+          ],
+        },
+      ],
+    },
+  ],
+  matched: [],
+  gaps: [],
+  flags: [
+    { partId: 'p1', claim: 'leading a team of 5', reason: "The original doesn't say this" },
+    { partId: 'p1', claim: '5', reason: "This number isn't in your CV" },
+  ],
+  aiCheckCompleted: false,
+}
+
+const button = (name) => screen.getByRole('button', { name })
+const preview = () => document.querySelector('pre').textContent
+const originalCv = 'CV\n\nHelped maintain Java services\nWrote unit tests'
+const aiCv = 'CV\n\nHelped maintain Java services, leading a team of 5\nWrote unit tests'
+
+test('shows a flagged part with both versions and the reasons', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, falseClaimReply)))
+
+  await submit()
+
+  // One item, although the part has two flags.
+  const items = document.querySelectorAll('.flagged li')
+  expect(items).toHaveLength(1)
+  expect([...items[0].querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual([
+    'Helped maintain Java services',
+    'Helped maintain Java services, leading a team of 5',
+    "“leading a team of 5”: The original doesn't say this",
+    "“5”: This number isn't in your CV",
+  ])
+})
+
+test('uses the AI version only for an accepted part, in the preview and the copy', async () => {
+  const writeText = vi.fn().mockResolvedValue()
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, falseClaimReply)))
+  await submit()
+  const copy = () => act(async () => fireEvent.click(button('Copy as plain text')))
+
+  await copy()
+  expect(writeText).toHaveBeenLastCalledWith(originalCv)
+
+  fireEvent.click(button('Accept'))
+  expect(button('Accept').getAttribute('aria-pressed')).toBe('true')
+  expect(preview()).toBe(aiCv)
+  expect(screen.queryByText('Copied')).toBeNull()
+  await copy()
+  expect(writeText).toHaveBeenLastCalledWith(aiCv)
+
+  fireEvent.click(button('Reject'))
+  expect(button('Reject').getAttribute('aria-pressed')).toBe('true')
+  expect(button('Accept').getAttribute('aria-pressed')).toBe('false')
+  await copy()
+  expect(writeText).toHaveBeenLastCalledWith(originalCv)
+})
+
+test('adds a part with no original only if accepted', async () => {
+  renderWithFetch(vi.fn().mockResolvedValue(respond(200, reply)))
+  await submit()
+
+  expect(screen.getByText('Nothing in your CV matches, so this is left out.')).toBeTruthy()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[1])
+  expect(preview()).toContain('Managed a team')
+  expect(preview()).toContain('Helped maintain Java services')
+})
+
+test('warns only if the AI check did not run', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(respond(200, falseClaimReply)).mockResolvedValueOnce(respond(200, reply))
+  renderWithFetch(fetch)
+
+  await submit()
+  expect(screen.getByRole('alert').textContent).toContain('only partly checked')
+
+  await submit()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
